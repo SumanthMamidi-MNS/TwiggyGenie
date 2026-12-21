@@ -70,7 +70,7 @@ Before each of these, choose **Clear ticket** if the ticket has items, then **St
 
 | # | Type or click | What should happen |
 |---|---|---|
-| 14 | `ek idli sambar mangwa do` | Genie replies in Hinglish and shows an order card. |
+| 14 | `ek idli sambar mangwa do` | Genie replies in Hinglish with an idli sambar. It may add it straight away or ask first; if it asks, carry on with the next step. |
 | 15 | `do kar do` ("make it two") | The quantity becomes 2. It is **not** taken as a yes. |
 
 ## 4. Order from another AI assistant

@@ -41,7 +41,7 @@ Needs: a Gemini key in `.env`.
 
 ## Phase 6: Delivery
 - [x] README, `start.bat` (run on a clean copy), Dockerfile, Render config
-- [ ] Build the Docker image (Docker was not running here)
+- [x] Docker image builds on Render
 - [ ] Deploy, then repeat contract tests against the live URL
 
 Needs: Render and Neon sign-in, and permission to push to a public GitHub repo.

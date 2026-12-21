@@ -23,6 +23,8 @@ export interface Config {
   simSpeed: number;
   /** Delay (ms at speed 1) before each transition: ACCEPTED, PREPARING, OUT_FOR_DELIVERY, DELIVERED. */
   stageMs: [number, number, number, number];
+  /** How soon the simulator looks again after a database error. */
+  simRetryMs: number;
   confirmationTtlMs: number;
   highValueThreshold: number;
   travelSpeedKmh: number;
@@ -71,6 +73,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     dataDir: fileURLToPath(new URL('../data/', import.meta.url)),
     simSpeed: num(env.SIM_SPEED, 1),
     stageMs: [15_000, 30_000, 90_000, 120_000],
+    simRetryMs: 5000,
     confirmationTtlMs: 10 * 60_000,
     highValueThreshold: 2000,
     travelSpeedKmh: 25,

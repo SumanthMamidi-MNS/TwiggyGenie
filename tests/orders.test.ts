@@ -191,3 +191,41 @@ describe('simulator', () => {
     await reader.cancel();
   });
 });
+
+describe('simulator with several active orders', () => {
+  const place = async (a: TestApp) => {
+    const t = await newUser(a.base, { diet: 'nonveg', city: 'Delhi' });
+    await api(a.base, 'POST', '/api/cart/items', { token: t, body: { dish_id: plain('Delhi').id } });
+    const p = await api(a.base, 'POST', '/api/checkout/preview', { token: t, body: {} });
+    return (await api(a.base, 'POST', '/api/checkout/place', { token: t, body: { confirmation_id: p.json.confirmation_id } })).json.order.id as string;
+  };
+  const until = async (seen: string[], want: string, ms: number) => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) { if (seen.includes(want)) return true; await new Promise((r) => setTimeout(r, 20)); }
+    return false;
+  };
+
+  it('a new order is not held up by an older one that is waiting longer', async () => {
+    const a = await boot({ now: Date.now, stageMs: [100, 100, 60_000, 60_000] });
+    const seen: string[] = [];
+    a.ctx.events.on('order', (e) => seen.push(`${e.order.id} ${e.order.status}`));
+    const first = await place(a);
+    expect(await until(seen, `${first} PREPARING`, 5000)).toBe(true); // now waiting a full minute
+    const second = await place(a);
+    expect(await until(seen, `${second} ACCEPTED`, 3000)).toBe(true);
+    await a.stop();
+  });
+
+  it('keeps going after a database error', async () => {
+    const a = await boot({ now: Date.now, stageMs: [300, 300, 300, 300], simRetryMs: 100 });
+    const seen: string[] = [];
+    a.ctx.events.on('order', (e) => seen.push(`${e.order.id} ${e.order.status}`));
+    const id = await place(a);
+    const real = a.ctx.db.query;
+    let failures = 0;
+    a.ctx.db.query = (async (sql: string, p?: unknown[]) => { if (failures < 2 && sql.includes('next_transition_at')) { failures++; throw new Error('connection lost'); } return real.call(a.ctx.db, sql, p); }) as typeof real;
+    expect(await until(seen, `${id} DELIVERED`, 8000)).toBe(true);
+    expect(failures).toBe(2);
+    await a.stop();
+  });
+});

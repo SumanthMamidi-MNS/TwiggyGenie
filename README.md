@@ -14,7 +14,7 @@ Diet, allergy and budget rules live in code, so no clever prompt can talk its wa
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node_24-3178C6?logo=typescript&logoColor=white&labelColor=17201B)](#tech)
 [![Google Gemini](https://img.shields.io/badge/Google-Gemini-7C5CFF?logo=googlegemini&logoColor=white&labelColor=17201B)](#how-it-works)
 [![Evals: 55/56 pass](https://img.shields.io/badge/evals-55%2F56_pass-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
-[![Tests: 444 passing](https://img.shields.io/badge/tests-444_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
+[![Tests: 446 passing](https://img.shields.io/badge/tests-446_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
 [![License: MIT](https://img.shields.io/badge/license-MIT-D93A1E?labelColor=17201B)](LICENSE)
 
 </div>
@@ -191,7 +191,7 @@ Verified with MCP Inspector 1.0.9 and 2.0.0, each placing a full order on a loca
 ## Tests and measured quality
 
 ```bash
-npm test                      # 427 server tests, including attacks through a real MCP client
+npm test                      # 429 server tests, including attacks through a real MCP client
 npm --prefix web test         # 17 web tests
 npm run evals -- --rpm 14     # 56 conversations on real Gemini, about 20 minutes on the free tier
 ```

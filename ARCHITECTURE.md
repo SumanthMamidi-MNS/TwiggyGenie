@@ -147,7 +147,7 @@ Other shapes:
 
 ## Order simulator
 
-Each order stores `next_transition_at`. A timer runs only while orders are active, so an idle app lets the Neon database sleep. Reads catch up missed transitions, so a restart loses nothing. `SIM_SPEED` scales the timings.
+Each order stores `next_transition_at`. One timer always waits for the earliest change of any order, and retries after a database error. It runs only while orders are active, so an idle app lets the Neon database sleep. Reads catch up missed transitions, so a restart loses nothing. `SIM_SPEED` scales the timings.
 
 ## Security
 

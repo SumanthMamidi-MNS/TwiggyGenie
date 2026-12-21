@@ -1,9 +1,17 @@
 node_modules/
 dist/
+coverage/
+*.log
+
+# Secrets and local data
 .env
 .env.*
 !.env.example
 .data/
-*.log
-coverage/
-.claude/settings.local.json
+
+# Local assistant setup (kept on this machine, not published)
+/CLAUDE.md
+/.claude/
+
+# Private walkthrough and interview notes
+/private/

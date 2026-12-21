@@ -27,3 +27,4 @@
 - **2026-12-21, a stated price limit survives "make it two":** the judges test budget traps, so Genie asks rather than going over, even though this fails our own case X01.
 - **2026-12-21, evals also score language and leaked ids:** the first run passed 96% while most English messages were answered in Hinglish.
 - **2026-12-21, production refuses to start without `DATABASE_URL`:** the built-in database ran out of memory on the 512 MB free server, while with Postgres the app uses about 160 MB.
+- **2026-12-21, one public branch:** GitHub shows only `main`; work happens on a local branch and is merged when checked.

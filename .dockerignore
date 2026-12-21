@@ -8,4 +8,6 @@
 evals/results
 tests
 *.md
+docs
+LICENSE
 !data/README.md

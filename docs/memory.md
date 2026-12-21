@@ -5,3 +5,5 @@
 Updated PRD.md: kept the organisers' brief unchanged and added Part B with contest rules, dataset findings, working decisions, acceptance checks and open questions. No application code yet.
 
 Later the same day: built the commerce API, MCP server, Genie agent, web app, eval runner, launcher and deployment files. Checked with automated tests, real Postgres, MCP Inspector and a browser journey using a scripted model. Real Gemini evals and deployment are still to do.
+
+Published on GitHub as TwiggyGenie with a new README, screenshots and flowchart; documents moved to `docs/`. Real Gemini evals: 55 of 56. The live site still needs its database and model key.

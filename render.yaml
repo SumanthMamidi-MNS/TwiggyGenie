@@ -3,8 +3,8 @@ services:
     name: twiggy-genie
     runtime: docker
     region: singapore
-    # Paid on purpose: a free service sleeps when idle and takes about a minute to wake.
-    plan: starter
+    # A free service sleeps after 15 idle minutes and takes about a minute to wake.
+    plan: free
     healthCheckPath: /healthz
     autoDeployTrigger: "off"
     envVars:
@@ -12,6 +12,8 @@ services:
         value: "1"
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
+      - key: GEMINI_BACKUP_MODEL
+        value: gemini-3.1-flash-lite
       - key: DATABASE_URL
         sync: false
       - key: GEMINI_API_KEY

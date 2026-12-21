@@ -111,4 +111,4 @@ It talks to the app as a real user would, and judges safety from the stored cart
 
 `render.yaml` and `Dockerfile` set up one Render web service. Set `DATABASE_URL` (Neon Postgres) and `GEMINI_API_KEY` in the Render dashboard. Tables and data are created on first start.
 
-Use a paid instance if response time matters: free ones sleep after 15 minutes idle and take about a minute to wake.
+The app runs on free plans. A free Render service sleeps after 15 minutes without traffic, and the next request takes about a minute to wake it.

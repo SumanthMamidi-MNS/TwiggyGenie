@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import express, { type Express } from 'express';
-import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import type { LanguageModel } from 'ai';
 import { registerAgentRoutes } from './agent/routes.js';
+import { modelFromConfig } from './agent/model.js';
 import { loadConfig, type Config } from './config.js';
 import type { Ctx } from './ctx.js';
 import { createDb, type Db } from './db/index.js';
@@ -26,7 +26,7 @@ export async function createApp(opts: { db?: Db; config?: Partial<Config>; /** L
   await seed(db, config.dataDir);
   const catalogue = await Catalogue.load(db);
 
-  const model = opts.model ?? (config.geminiApiKey ? createGoogleGenerativeAI({ apiKey: config.geminiApiKey })(config.geminiModel) : undefined);
+  const model = opts.model ?? modelFromConfig(config);
   const ctx = { db, config, catalogue, model, events: createEvents(), now: config.now ?? Date.now } as Ctx;
   ctx.simulator = new Simulator(() => ctx);
 

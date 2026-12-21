@@ -33,6 +33,8 @@ export interface Config {
   evalTokenTtlMs: number;
   rateLimit: RateLimitConfig;
   geminiApiKey?: string | undefined;
+  /** Used while geminiModel is over its limit or overloaded. */
+  geminiBackupModel?: string | undefined;
   geminiModel: string;
   /** Global cap on chat turns per UTC day. */
   chatDailyLimit: number;
@@ -79,6 +81,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     evalTokenTtlMs: 90 * DAY,
     geminiApiKey: env.GEMINI_API_KEY?.trim() || undefined,
     geminiModel: env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite',
+    geminiBackupModel: env.GEMINI_BACKUP_MODEL?.trim() || undefined,
     chatDailyLimit: num(env.CHAT_DAILY_LIMIT, 500),
     chatPerUserPerMin: num(env.CHAT_USER_PER_MIN, 8),
     agentMaxSteps: 10,

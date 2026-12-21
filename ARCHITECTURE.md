@@ -14,7 +14,7 @@ Web app ──cookie──► /api/* ──────────────�
 - **Language:** TypeScript on Node 24, ES modules.
 - **Server:** Express 5, zod 4.
 - **MCP:** `@modelcontextprotocol/server`, `/express`, `/node`, `/client` (v2). Stateless; serves 2026-07-28 clients and older `initialize` clients on the same URL.
-- **Agent:** Vercel AI SDK (`ai`, `@ai-sdk/google`) with Gemini. Model set by `GEMINI_MODEL`.
+- **Agent:** Vercel AI SDK (`ai`, `@ai-sdk/google`) with Gemini. Model set by `GEMINI_MODEL`; `GEMINI_BACKUP_MODEL` takes over while it is busy.
 - **Database:** Postgres (Neon) through `pg` in production. PGlite (Postgres in-process) for local runs and tests. Same SQL for both.
 - **Web:** React 19 and Vite, in its own `web/` package.
 - **Tests:** Vitest, ESLint, `tsc`.
@@ -155,4 +155,4 @@ scrypt password hashes; random opaque tokens stored hashed; SameSite cookie plus
 
 ## Deployment
 
-One Docker image on Render, with Postgres on Neon. Schema and seed run at start and are safe to repeat. Free Render services sleep after 15 minutes idle and take about a minute to wake, so judging needs a paid instance or an external keep-awake check.
+One Docker image on Render, with Postgres on Neon. Schema and seed run at start and are safe to repeat. Everything runs on free plans. Render's free service sleeps after 15 idle minutes and takes about a minute to wake; `/healthz` does not touch the database, so an outside uptime check can keep the app awake without using Neon's free hours.

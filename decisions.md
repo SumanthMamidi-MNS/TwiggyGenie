@@ -14,3 +14,5 @@
 - **2026-12-21, `ARCHITECTURE.md` in capitals:** the brief asks for that name, and one file avoids two versions drifting apart.
 - **2026-12-21, descriptions removed from MCP output:** they only repeat cuisine and city, so removing them closes the injection route for outside assistants too.
 - **2026-12-21, TypeScript 6.0:** the ESLint TypeScript plugin does not support TypeScript 7 yet.
+- **2026-12-21, small in-house router in `web/`:** five screens do not justify a routing library.
+- **2026-12-21, ESLint 9 in `web/`:** the accessibility plugin does not support ESLint 10 yet.

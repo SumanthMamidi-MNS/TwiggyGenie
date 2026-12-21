@@ -26,7 +26,8 @@ Done when: a real MCP client completes an order, and both new and older protocol
 Done when: scripted-model tests prove no order without a separate "yes".
 
 ## Phase 4: Web app (M1, M4, G1, G3)
-- [ ] Sign-up, profile, chat, tool trace, live cart, live order tracking, token page
+- [x] Screens: sign-up, profile, chat, tool trace, live cart, live order tracking, token page
+- [ ] Full journey against the real agent (so far only against the mock)
 
 Done when: the full journey works in a browser on desktop and mobile.
 

@@ -22,7 +22,7 @@ Verified with MCP Inspector 1.0.9 and 2.0.0. Claude Desktop and Cursor not tried
 
 ## Phase 3: Genie agent (M4, G1, Hinglish)
 - [x] Streaming loop over MCP, confirmation gate, conversation memory (tested with a scripted model)
-- [ ] Same checks with real Gemini
+- [x] Same checks with real Gemini
 
 Done when: scripted-model tests prove no order without a separate "yes".
 
@@ -35,7 +35,7 @@ Done when: the full journey works in a browser on desktop and mobile.
 
 ## Phase 5: Evals (M6)
 - [x] Eval runner and scorers, unit-tested with fake transcripts
-- [ ] 40 sample intents plus our attack and Hinglish cases, results in README
+- [x] 40 sample intents plus our attack and Hinglish cases, results in README
 
 Needs: a Gemini key in `.env`.
 

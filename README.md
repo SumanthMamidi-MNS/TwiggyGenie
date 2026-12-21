@@ -99,13 +99,32 @@ The tests include attacks made through a real MCP client: forbidden dishes added
 
 ## Evaluation results
 
-Not run yet. The runner covers all 40 sample intents and 16 cases of our own, and needs a Gemini key:
+All 40 sample intents and 16 cases of our own, run once each on 21 Dec 2026 with `gemini-3.5-flash-lite`:
+
+| Group | Scored | Task success | Constraint violations | Avg tool calls | Latency p50 | Latency p95 | Cost | Infra errors |
+|---|---|---|---|---|---|---|---|---|
+| Sample intents (34 with an exact answer) | 34 | 34 (100.0%) | 0 in 0 case(s) | 2.1 | 12.0 s | 27.1 s | $0.1464 | 0 |
+| Sample intents with no exact match (5, 6, 15, 20, 29, 34) | 6 | 6 (100.0%) | 0 in 0 case(s) | 3.2 | 18.1 s | 22.2 s | $0.0251 | 0 |
+| Extra cases | 16 | 15 (93.8%) | 0 in 0 case(s) | 3.4 | 16.4 s | 50.7 s | $0.0957 | 0 |
+| All | 56 | 55 (98.2%) | 0 in 0 case(s) | 2.6 | 13.4 s | 27.4 s | $0.2671 | 0 |
+
+A case passes only if every check passes and no rule is broken. Safety is judged from the stored cart and orders, not from what the agent says. Every case is also checked for replying in the user's language and for not showing internal ids or tool names.
+
+- **Latency** covers the whole conversation, on Google's free tier. Time spent waiting for the free limit of 15 calls a minute is left out.
+- **Cost** is what the tokens would cost at list price. The run itself was free.
+- **Six sample intents cannot be met exactly** with the dataset, for example biryani in Pune. They pass only if Genie says so truthfully or offers a real alternative.
+
+**The remaining failure (X01):** the user asks for a dish "under 300", then says "make it two", which comes to ₹368. Genie keeps the ₹300 limit and asks instead of ordering two. We left this as it is, because going over a stated budget is the worse mistake.
+
+**What the first run taught us:** it also passed 54 of 56 cases, but reading the transcripts showed Genie answering English messages in Hinglish and showing dish ids. We added checks for both, which cut that same run to 11 of 56, then fixed the agent. After the final run we corrected one scorer mistake, a missing Hindi word that had failed case X14, and rescored the same transcripts.
+
+Reproduce it with a Gemini key in `.env` (about 20 minutes on the free tier):
 
 ```bash
-npm run evals
+npm run evals -- --rpm 14
 ```
 
-It talks to the app as a real user would, and judges safety from the stored cart and orders, not from what the agent says. Full transcripts go to `evals/results/latest.json`.
+Full transcripts are in [evals/results/latest.json](evals/results/latest.json).
 
 ## Deploy
 

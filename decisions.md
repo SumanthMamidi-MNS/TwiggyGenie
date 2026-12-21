@@ -19,3 +19,5 @@
 - **2026-12-21, replies stream sentence by sentence:** each sentence is checked before it is shown, so a false "order placed" claim never reaches the user.
 - **2026-12-21, any reply that is not a clear yes cancels the pending preview:** asking again is cheaper than placing an order the user did not mean.
 - **2026-12-21, tests start from one seeded database dump:** starting a fresh database per file took 5 seconds each and caused timeouts.
+- **2026-12-21, Render in Singapore on a paid plan:** closest region to India, and a sleeping free service could fail the judges' tests.
+- **2026-12-21, confirmation ids never reach the browser:** the web app tells previews apart by the preview itself, and a new message closes the old card.

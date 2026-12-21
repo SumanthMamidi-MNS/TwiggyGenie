@@ -13,12 +13,12 @@ Phases run in order, except 1 and 4, which run in parallel. If time gets short, 
 
 Done when: tests prove diet, allergen, closed-restaurant, isolation and confirmation rules, including simultaneous place calls.
 
-Still to check: simultaneous place calls on real Postgres (so far only on PGlite).
-
 ## Phase 2: MCP server (M3)
 - [x] Eight tools on `/mcp` with typed schemas and bearer auth
 
 Done when: a real MCP client completes an order, and both new and older protocol clients connect.
+
+Verified with MCP Inspector 1.0.9 and 2.0.0. Claude Desktop and Cursor not tried.
 
 ## Phase 3: Genie agent (M4, G1, Hinglish)
 - [x] Streaming loop over MCP, confirmation gate, conversation memory (tested with a scripted model)
@@ -28,7 +28,8 @@ Done when: scripted-model tests prove no order without a separate "yes".
 
 ## Phase 4: Web app (M1, M4, G1, G3)
 - [x] Screens: sign-up, profile, chat, tool trace, live cart, live order tracking, token page
-- [ ] Full journey against the real agent (so far only against the mock)
+- [x] Full journey against the real backend with a scripted model
+- [ ] Full journey with real Gemini
 
 Done when: the full journey works in a browser on desktop and mobile.
 
@@ -39,7 +40,8 @@ Done when: the full journey works in a browser on desktop and mobile.
 Needs: a Gemini key in `.env`.
 
 ## Phase 6: Delivery
-- [ ] README, `start.bat`, Dockerfile, Render config
+- [x] README, `start.bat` (run on a clean copy), Dockerfile, Render config
+- [ ] Build the Docker image (Docker was not running here)
 - [ ] Deploy, then repeat contract tests against the live URL
 
 Needs: Render and Neon sign-in, and permission to push to a public GitHub repo.

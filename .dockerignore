@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+.data
+.claude
+**/node_modules
+**/dist
+evals/results
+tests
+*.md
+!data/README.md

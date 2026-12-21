@@ -6,6 +6,8 @@ type Wrappable = Parameters<typeof wrapLanguageModel>[0]['model'];
 const REST_MS = 20_000;
 /** How long a model may stay silent before the other one is tried. Normal answers start within a few seconds. */
 const SILENCE_MS = 10_000;
+/** Pauses before trying again when both models are busy. Free limits are counted per minute, so a slot soon opens. */
+const WAITS_MS = [4_000, 8_000, 12_000];
 
 class SilentModel extends Error {
   readonly statusCode = 503;
@@ -60,7 +62,7 @@ async function start(call: (p: Params) => PromiseLike<Result>, params: Params, s
  * Uses `backup` when `primary` is busy or silent, then leaves the primary alone for a short while.
  * Gemini's free limits are counted per model, so a second model gives a busy app more room at no cost.
  */
-export function withBackup(primary: Wrappable, backup: Wrappable, now: () => number = Date.now, silenceMs = SILENCE_MS): LanguageModel {
+export function withBackup(primary: Wrappable, backup: Wrappable, now: () => number = Date.now, silenceMs = SILENCE_MS, waits = WAITS_MS): LanguageModel {
   let restUntil = 0;
   const backupCall = (p: Params) => (backup as unknown as { doStream(p: Params): PromiseLike<Result> }).doStream(p);
   const primaryCall = (p: Params) => (primary as unknown as { doStream(p: Params): PromiseLike<Result> }).doStream(p);
@@ -70,13 +72,19 @@ export function withBackup(primary: Wrappable, backup: Wrappable, now: () => num
       wrapStream: async (options) => {
         type Out = Awaited<ReturnType<typeof options.doStream>>;
         const p = options.params as Params;
-        if (now() >= restUntil) {
-          try { return await start(primaryCall, p, silenceMs) as unknown as Out; } catch (e) {
-            if (p.abortSignal?.aborted || !isBusy(e)) throw e;
-            restUntil = now() + REST_MS;
+        for (let round = 0; ; round++) {
+          if (now() >= restUntil) {
+            try { return await start(primaryCall, p, silenceMs) as unknown as Out; } catch (e) {
+              if (p.abortSignal?.aborted || !isBusy(e)) throw e;
+              restUntil = now() + REST_MS;
+            }
+          }
+          try { return await start(backupCall, p, silenceMs) as unknown as Out; } catch (e) {
+            const wait = waits[round];
+            if (wait === undefined || p.abortSignal?.aborted || !isBusy(e)) throw e;
+            await new Promise((r) => setTimeout(r, wait));
           }
         }
-        return await start(backupCall, p, silenceMs * 2) as unknown as Out;
       },
     },
   });
@@ -87,6 +95,5 @@ export function modelFromConfig(config: Config): LanguageModel | undefined {
   if (!config.geminiApiKey) return undefined;
   const google = createGoogleGenerativeAI({ apiKey: config.geminiApiKey });
   const primary = google(config.geminiModel);
-  const backup = config.geminiBackupModel;
-  return backup && backup !== config.geminiModel ? withBackup(primary, google(backup)) : primary;
+  return withBackup(primary, google(config.geminiBackupModel ?? config.geminiModel));
 }

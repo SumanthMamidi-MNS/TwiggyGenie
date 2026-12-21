@@ -1,6 +1,6 @@
 # Phases: Twiggy Genie
 
-Target: everything below built and verified in one 24-hour run. Contest deadline: 26 Dec 2026, 11:59 PM IST.
+Target: everything below built and verified in one 24-hour run. Contest deadline: Sunday 27 Dec 2026, 11:59 PM IST (from the contest dashboard).
 
 Phases run in order, except 1 and 4, which run in parallel. If time gets short, cut from the bottom of the "Cut line" list, never from guardrails or tests.
 

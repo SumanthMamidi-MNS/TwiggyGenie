@@ -2,11 +2,17 @@
 
 One always-on Node service serves the Commerce API, the MCP server, the Genie agent and the built web app. Postgres holds all state.
 
-```
-Claude / Cursor / Inspector ──Bearer──► /mcp ──┐
-                                               ├─► commerce services ─► Postgres
-Web app ──cookie──► /api/* ────────────────────┤   (all rules live here)
-   └─► /api/chat ─► Genie agent ─► MCP client ─┘   via /mcp, with a short-lived token
+```mermaid
+flowchart LR
+  A["Any MCP client<br>Claude, Cursor, Inspector"] -- bearer token --> M["/mcp<br>8 tools"]
+  W["Web app<br>React"] -- session cookie --> H["/api<br>REST and streams"]
+  H --> G["Genie agent<br>prompt, tool loop, yes gate"]
+  G -- "10-minute token" --> M
+  G <--> L["Gemini<br>with a backup model"]
+  M --> S["Services<br>every rule lives here"]
+  H --> S
+  S --> D[("Postgres")]
+  T["Order simulator"] --> S
 ```
 
 ## Tech stack
@@ -14,7 +20,7 @@ Web app ──cookie──► /api/* ──────────────�
 - **Language:** TypeScript on Node 24, ES modules.
 - **Server:** Express 5, zod 4.
 - **MCP:** `@modelcontextprotocol/server`, `/express`, `/node`, `/client` (v2). Stateless; serves 2026-07-28 clients and older `initialize` clients on the same URL.
-- **Agent:** Vercel AI SDK (`ai`, `@ai-sdk/google`) with Gemini. Model set by `GEMINI_MODEL`; `GEMINI_BACKUP_MODEL` takes over while it is busy.
+- **Agent:** Vercel AI SDK (`ai`, `@ai-sdk/google`) with Gemini. Model set by `GEMINI_MODEL`; `GEMINI_BACKUP_MODEL` takes over while it is busy, or if it stays silent for 10 seconds.
 - **Database:** Postgres (Neon) through `pg` in production. PGlite (Postgres in-process) for local runs and tests. Same SQL for both.
 - **Web:** React 19 and Vite, in its own `web/` package.
 - **Tests:** Vitest, ESLint, `tsc`.
@@ -45,6 +51,22 @@ tests/           unit, service, MCP and agent tests
 - `confirmations`: user, fingerprint, snapshot, total, step (1 or 2), status, expiry.
 - `orders` (`confirmation_id` unique), `order_items` (price snapshot), `order_events`.
 - `conversations`, `messages`.
+
+```mermaid
+erDiagram
+  users ||--|| profiles : has
+  users ||--o{ tokens : holds
+  users ||--o| carts : fills
+  carts ||--|{ cart_items : contains
+  restaurants ||--|{ dishes : serves
+  dishes ||--o{ cart_items : "added as"
+  users ||--o{ confirmations : previews
+  confirmations ||--o| orders : "becomes one"
+  orders ||--|{ order_items : contains
+  orders ||--|{ order_events : logs
+  users ||--o{ conversations : chats
+  conversations ||--|{ messages : holds
+```
 
 Every cart, order, confirmation and conversation query is filtered by `user_id`. Another user's id gives the same `NOT_FOUND` as an id that does not exist.
 
@@ -142,7 +164,7 @@ Other shapes:
 
 1. Load the conversation and profile, mint a 10-minute agent token, connect to `/mcp`.
 2. Run the model with the MCP tools, at most 10 steps.
-3. **Confirmation gate, in code:** the model never sees confirmation ids. A preview is stored on the conversation as pending. `place_order` is offered only if a preview was shown in an *earlier* turn and the current message is a clear yes (English or Hinglish). The gate supplies the id. Any cart change clears the pending preview.
+3. **Confirmation gate, in code:** the model has no `place_order` tool and never sees a confirmation id. A preview is stored on the conversation as pending. When the next message is a clear yes (English or Hinglish), code calls `place_order` over MCP with the stored id and writes the reply itself, so confirming is instant and works even if the model is down. Any other message, or any cart change, clears the pending preview.
 4. Above ₹2,000 the second id becomes the new pending confirmation, so a second separate "yes" is needed.
 
 ## Order simulator
@@ -156,3 +178,19 @@ scrypt password hashes; random opaque tokens stored hashed; SameSite cookie plus
 ## Deployment
 
 One Docker image on Render, with Postgres on Neon. Schema and seed run at start and are safe to repeat. Everything runs on free plans. Render's free service sleeps after 15 idle minutes and takes about a minute to wake; `/healthz` does not touch the database, so an outside uptime check can keep the app awake without using Neon's free hours.
+
+## Trade-offs
+
+| Choice | What we gain | What we give up |
+|---|---|---|
+| Confirmation gate in code, not the prompt | No wording can place an order without a yes | Unusual ways of saying yes are asked again |
+| Any other message cancels a preview | Nobody pays for a cart they moved on from | One extra preview after a side question |
+| Genie calls its own `/mcp` over HTTP | One tested path for every client | A few milliseconds per tool call |
+| Descriptions left out of MCP results | Hidden instructions cannot reach any assistant | Assistants cannot quote a restaurant's own words |
+| A stated limit stays a hard cap | "Under 300" is never quietly broken | "Make it two" may need the user to raise it |
+| Replies checked sentence by sentence | A false "order placed" is never shown | Text appears in sentences, not letter by letter |
+| One Node service | Simple to run, test and host for free | The simulator and rate limits assume one instance |
+| Flash-Lite with a backup model | Free, and steadier when one model is busy | Plainer wording than a larger model |
+| Straight-line ETA at 25 km/h | Predictable and easy to check | No traffic or real roads |
+
+The reasons behind each choice are in [docs/decisions.md](docs/decisions.md).

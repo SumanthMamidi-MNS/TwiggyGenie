@@ -16,7 +16,7 @@ export const searchInput = z.object({
 });
 
 export const menuInput = z.object({
-  restaurant_id: z.string().describe('Restaurant id such as "R001", from search_restaurants.'),
+  restaurant_id: z.string().describe('Restaurant id such as "R001", from search_restaurants. The exact restaurant name also works.'),
 });
 
 export const addInput = z.object({

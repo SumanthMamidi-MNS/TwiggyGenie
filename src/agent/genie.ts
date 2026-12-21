@@ -4,6 +4,7 @@ import type { Ctx } from '../ctx.js';
 import { issueAgentToken, revokeToken } from '../services/auth.js';
 import { viewCart } from '../services/cart.js';
 import { replyLanguage } from './language.js';
+import { replies } from './replies.js';
 import { costUsd } from './prices.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 import { TextGate } from './guard.js';
@@ -65,8 +66,8 @@ export interface TurnInput {
 
 /**
  * Runs one chat turn. The caller has already checked limits and holds the conversation lock.
- * Safety lives here and in the services, never in the prompt: place_order is only offered
- * after a clear yes to a preview from an earlier turn, and the id is supplied by this code.
+ * Safety lives here and in the services, never in the prompt: the model has no place_order tool.
+ * Code places the order, and only after a clear yes to a preview from an earlier turn.
  */
 export async function runTurn(t: TurnInput): Promise<void> {
   const { ctx, conv, emit } = t;
@@ -188,40 +189,64 @@ export async function runTurn(t: TurnInput): Promise<void> {
         return r;
       });
 
-    const placeAllowed = () => yes && pendingUsable(conv, ctx.now()) !== null;
-    if (placeAllowed()) {
-      def('place_order',
-        'Places the order the user just confirmed. Takes no arguments. Only available because the user said yes to the preview.',
-        empty, async (_a, id) => {
-          const p = pendingUsable(conv, ctx.now());
-          if (!yes || !p) return { ok: false, data: { error: { code: 'CONFIRMATION_REQUIRED', message: 'The user has not confirmed a preview. Show a preview and ask for a yes.' } } };
-          const r = await call('place_order', { confirmation_id: p.confirmation_id });
-          if (!r.ok) {
-            conv.pending = null;
-            await persist(ctx, conv);
-            return r;
-          }
-          if (r.data.status === 'placed') {
-            placed = true;
-            conv.pending = null;
-            conv.max_total = null;
-            conv.avoid = [];
-            await persist(ctx, conv);
-            side(id, { type: 'order', order: r.data.order });
-            side(id, { type: 'cart', cart: await viewCart(ctx, userId) });
-            return r;
-          }
-          const p2 = await setPending({ ...r.data.preview, confirmation_id: r.data.confirmation_id }, 2);
+    // The model never gets a place_order tool. A clear yes to a preview from an earlier message is acted on here,
+    // by code, through the same MCP tool every other client uses. It is instant and works even when the model is busy.
+    const language = replyLanguage(history.filter((m) => m.role === 'user').map((m) => m.content));
+    const direct = async (name: string, run: (id: string) => Promise<McpOut>): Promise<McpOut> => {
+      const id = `${name}_${turn}`;
+      const began = Date.now();
+      toolCalls += 1;
+      emit({ type: 'tool_start', id, name, args: {} });
+      const r = await run(id);
+      const trace: ToolTrace = { id, name, args: {}, ok: r.ok, summary: summarize(name, r.ok, stripIds(r.data)), duration_ms: Date.now() - began };
+      traces.push(trace);
+      emit({ type: 'tool_end', id, name, ok: trace.ok, summary: trace.summary, duration_ms: trace.duration_ms });
+      for (const e of sideEvents.get(id) ?? []) emit(e);
+      return r;
+    };
+    const finish = (reply: string) => {
+      sendText(reply);
+      emit({ type: 'done', usage: { input_tokens: 0, output_tokens: 0, cost_usd: 0, tool_calls: toolCalls, latency_ms: Date.now() - started } });
+    };
+    const problem = (d: any) => String(d?.error?.message ?? 'Something went wrong.').split(/(?<=[.!?])\s/)[0]!;
+
+    const confirmed = yes ? pendingUsable(conv, ctx.now()) : null;
+    if (confirmed) {
+      const r = await direct('place_order', async (id) => {
+        const out = await call('place_order', { confirmation_id: confirmed.confirmation_id });
+        if (!out.ok) {
+          conv.pending = null;
+        } else if (out.data.status === 'placed') {
+          placed = true;
+          conv.pending = null;
+          conv.max_total = null;
+          conv.avoid = [];
+          side(id, { type: 'order', order: out.data.order });
+          side(id, { type: 'cart', cart: await viewCart(ctx, userId) });
+        } else {
+          const p2 = await setPending({ ...out.data.preview, confirmation_id: out.data.confirmation_id }, 2);
           side(id, { type: 'preview', preview: p2.preview });
-          return { ok: true, data: { status: 'needs_second_confirmation', total: r.data.total, message: r.data.message, preview: p2.preview } };
-        });
+        }
+        await persist(ctx, conv);
+        return out;
+      });
+      finish(!r.ok ? replies.failed(language, problem(r.data)) : r.data.status === 'placed' ? replies.placed(language, r.data.order) : replies.confirmAgain(language, r.data.total));
+      return;
+    }
+    // The "Check order" button in the web app sends exactly this.
+    if (/^check my order[.!]?$/i.test(t.message.trim()) && (await viewCart(ctx, userId)).items.length) {
+      const r = await direct('preview_order', async (id) => {
+        const out = await call('preview_order', conv.max_total ? { max_total: conv.max_total } : {});
+        if (out.ok) side(id, { type: 'preview', preview: (await setPending(out.data, 1)).preview });
+        return out;
+      });
+      finish(r.ok ? replies.preview(language, r.data) : replies.failed(language, problem(r.data)));
+      return;
     }
 
     // ---- messages ----
     const messages: ModelMessage[] = history.map((m) => ({ role: m.role, content: m.content || '(no text)' }));
     const cart = await viewCart(ctx, userId);
-    const pend = pendingUsable(conv, ctx.now());
-    const language = replyLanguage(history.filter((m) => m.role === 'user').map((m) => m.content));
     const context = [
       'Current state (from the server):',
       `Reply language: ${language === 'hinglish' ? 'Hinglish (Hindi in Latin script)' : 'English only'}.`,
@@ -230,7 +255,7 @@ export async function runTurn(t: TurnInput): Promise<void> {
         : 'Cart is empty.',
       conv.max_total ? `The user stated a price limit of ₹${conv.max_total}; it is applied to previews automatically.` : 'No price limit stated.',
       conv.avoid.length ? `Extra allergens to avoid for this order: ${conv.avoid.join(', ')} (applied automatically).` : '',
-      pend && yes ? 'The user just confirmed the preview. You may call place_order now, once.' : 'No order can be placed in this turn. If the user wants to order, add to the cart, call preview_order and ask for a clear yes.',
+      'No order can be placed in this turn. If the user wants to order, add to the cart, call preview_order and ask for a clear yes.',
     ].filter(Boolean).join('\n');
 
     const modelId = (ctx.model as { modelId?: string } | undefined)?.modelId ?? ctx.config.geminiModel;
@@ -241,6 +266,7 @@ export async function runTurn(t: TurnInput): Promise<void> {
       tools,
       stopWhen: isStepCount(ctx.config.agentMaxSteps),
       abortSignal: t.signal,
+      maxRetries: 0, // the model wrapper already waits, retries and switches models
       onError: () => undefined,
     });
 

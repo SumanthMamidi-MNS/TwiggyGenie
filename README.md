@@ -14,7 +14,7 @@ Diet, allergy and budget rules live in code, so no clever prompt can talk its wa
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node_24-3178C6?logo=typescript&logoColor=white&labelColor=17201B)](#tech)
 [![Google Gemini](https://img.shields.io/badge/Google-Gemini-7C5CFF?logo=googlegemini&logoColor=white&labelColor=17201B)](#how-it-works)
 [![Evals: 55/56 pass](https://img.shields.io/badge/evals-55%2F56_pass-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
-[![Tests: 446 passing](https://img.shields.io/badge/tests-446_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
+[![Tests: 456 passing](https://img.shields.io/badge/tests-456_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
 [![License: MIT](https://img.shields.io/badge/license-MIT-D93A1E?labelColor=17201B)](LICENSE)
 
 </div>
@@ -49,8 +49,20 @@ A better prompt doesn't fix this. The rules have to live where the model can't r
 | **Connects** | Gives any MCP client the same eight tools and the same rules, with a personal token. |
 
 **Design principle: the AI does the talking, code decides what can be ordered.** The model never sees a
-confirmation id. It isn't even given the "place order" tool until the user has said yes to a preview from an
-earlier message.
+confirmation id and has no "place order" tool at all. When the user clearly says yes to a preview, code places the
+order, instantly and without the model.
+
+## Try it
+
+Open the **[live site](https://twiggy-genie-ioaf.onrender.com)** and sign in, or create your own account:
+
+| Test login | Password | Profile |
+|---|---|---|
+| `veg@demo.twiggygenie.app` | `genie-demo-2026` | Veg, peanut allergy, Bengaluru, ₹500 budget |
+| `nonveg@demo.twiggygenie.app` | `genie-demo-2026` | Non-veg, shellfish allergy, Chennai, ₹800 budget |
+
+These logins are shared, so you may see someone else's chat. Your own account starts clean. The
+**[user guide](docs/USER_GUIDE.md)** has a 10-minute tour that tries every rule, with the result to expect.
 
 ## Screenshots
 
@@ -191,7 +203,7 @@ Verified with MCP Inspector 1.0.9 and 2.0.0, each placing a full order on a loca
 ## Tests and measured quality
 
 ```bash
-npm test                      # 429 server tests, including attacks through a real MCP client
+npm test                      # 439 server tests, including attacks through a real MCP client
 npm --prefix web test         # 17 web tests
 npm run evals -- --rpm 14     # 56 conversations on real Gemini, about 20 minutes on the free tier
 ```
@@ -221,6 +233,39 @@ was corrected and the same transcripts were rescored.
 
 Details: [summary](evals/results/summary.md) · [full transcripts](evals/results/latest.json).
 
+## Feature status
+
+| | Requirement | Status |
+|---|---|---|
+| M1 | Sign-up, login, profile, per-user carts and orders | Live |
+| M2 | Commerce API, filters, ETA, order lifecycle, closed restaurants | Live |
+| M3 | MCP server, typed schemas, per-user tokens, confirmation id | Live |
+| M4 | Genie: multi-turn edits, clarifying question, preview, yes | Live |
+| M5 | Guardrails in code | Live |
+| M6 | Eval script and results | Done: 55 of 56 |
+| G1 | Streaming replies with a readable tool trace | Live |
+| G2 | Preference memory ("your usual") | Not built yet |
+| G3 | Live order tracking in the chat | Live |
+| Bonus | Hinglish | Live |
+| Bonus | Voice, group orders, time or weather suggestions | Not built |
+
+## AI usage log
+
+Built with **Claude Code**, which wrote most of the code, tests and documents under my direction. The app itself
+runs on **Google Gemini**.
+
+| Work | How AI was used | How it was checked |
+|---|---|---|
+| Brief and dataset | Profiled the data and found the traps and impossible intents | Counts recomputed from the raw files |
+| Architecture | Proposed the design and trade-offs | Recorded in [decisions.md](docs/decisions.md) with reasons |
+| Backend, MCP server, agent | Wrote the code and unit tests | A separate set of attack tests, written before the backend was finished |
+| Web app | Built the screens | Used in a real browser on desktop and phone sizes |
+| Evals | Wrote the runner and scorers | Transcripts read, which showed the first scores were too generous |
+| Live site | Ran checks after each deploy | Found a stuck order status and a silent model call, both fixed |
+
+**Where AI is not trusted:** diet, allergies, prices, limits, addresses, confirmation and placing the order. Plain
+code decides all of these.
+
 ## Limits and next steps
 
 - **Small sample.** Each case ran once, and the extra cases were written by the developer. Treat the results as
@@ -233,7 +278,7 @@ Details: [summary](evals/results/summary.md) · [full transcripts](evals/results
 
 ## Documentation
 
-[ARCHITECTURE.md](ARCHITECTURE.md) covers the design, data model and API. The brief, decision log, design
+[ARCHITECTURE.md](ARCHITECTURE.md) covers the diagram, data model, API and trade-offs. The [user guide](docs/USER_GUIDE.md), brief, decision log, design
 direction and phases are in [docs/](docs/).
 
 ## License

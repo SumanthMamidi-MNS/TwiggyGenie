@@ -205,3 +205,14 @@ describe('auth, origin and host', () => {
     expect(res.status).toBe(401);
   });
 });
+
+it('get_menu accepts an exact restaurant name, and still refuses an unknown one', async () => {
+  const token = await newUser(app.base, { diet: 'veg', city: 'Bengaluru' });
+  const { Client, StreamableHTTPClientTransport } = await import('@modelcontextprotocol/client');
+  const c = new Client({ name: 't', version: '1' });
+  await c.connect(new StreamableHTTPClientTransport(new URL(`${app.base}/mcp`), { authProvider: { token: async () => token } }));
+  const ask = async (restaurant_id: string) => (await c.callTool({ name: 'get_menu', arguments: { restaurant_id } })) as any;
+  expect((await ask('dosa junction 7')).structuredContent.restaurant.id).toBe('R007');
+  expect((await ask('Spice House 7')).isError).toBe(true);
+  await c.close();
+});

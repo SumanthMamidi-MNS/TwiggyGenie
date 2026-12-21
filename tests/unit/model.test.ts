@@ -41,7 +41,13 @@ describe('backup model', () => {
   });
   it('gives up when both are silent, instead of hanging', async () => {
     const quiet = () => streamOf([], true);
-    await expect(ask(withBackup(fake('a', quiet) as never, fake('b', quiet) as never, () => 0, 30))).rejects.toThrow('did not start');
+    await expect(ask(withBackup(fake('a', quiet) as never, fake('b', quiet) as never, () => 0, 30, []))).rejects.toThrow('did not start');
+  });
+  it('waits for a free slot when both are over the limit', async () => {
+    let n = 0;
+    const b = fake('b', () => (n++ < 2 ? failing(429) : says('b')()));
+    expect(await ask(withBackup(fake('a', () => failing(429)) as never, b as never, () => 0, 1000, [5, 5]))).toContain('b');
+    expect(b.calls).toBe(3);
   });
   it('does not hide real errors, and is unused while the primary works', async () => {
     const b = fake('b', says('b'));

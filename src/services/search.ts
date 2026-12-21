@@ -169,9 +169,12 @@ export interface MenuResult {
 
 export async function getMenu(ctx: Ctx, userId: string, restaurantId: unknown): Promise<MenuResult> {
   if (typeof restaurantId !== 'string' || !restaurantId.trim()) throw validation('restaurant_id is required, for example "R001".', { field: 'restaurant_id' });
-  const r = ctx.catalogue.restaurants.get(restaurantId.trim().toUpperCase());
-  if (!r) throw notFound(`Restaurant ${restaurantId}`);
   const profile = await getProfile(ctx.db, userId);
+  const key = restaurantId.trim();
+  // Assistants often send the name instead of the id, so an exact name works too, the user's own city first.
+  const named = [...ctx.catalogue.restaurants.values()].filter((x) => x.name.toLowerCase() === key.toLowerCase());
+  const r = ctx.catalogue.restaurants.get(key.toUpperCase()) ?? named.find((x) => x.city === profile.city) ?? named[0];
+  if (!r) throw notFound(`Restaurant ${restaurantId}`);
   const cart = await loadCartRows(ctx.db, userId);
   const restricted = effectiveAllergens({ allergens: profile.allergens, avoid: cart?.avoid ?? [] });
   const distance = haversineKm(r, profile);

@@ -143,7 +143,7 @@ describe('the confirmation gate', () => {
     expect(second.events.find((e) => e.type === 'order')!.order.status).toBe('PLACED');
     expect(second.events.find((e) => e.type === 'cart')!.cart.items).toEqual([]);
     expect(said(second)).toContain('has been placed'); // allowed: place_order returned placed
-    expect(m.seen.at(-1)!.tools).toContain('place_order');
+    expect(m.seen.every((s) => !s.tools.includes('place_order'))).toBe(true); // code placed it, not the model
   });
 
   it.each(['yes but make it two', 'haan par abhi mat karo', 'no', 'not yet', 'ruko', 'yes?', 'is it confirmed', 'yes, and add a coke', "don't place it", 'order biryani'])(
@@ -231,9 +231,9 @@ describe('the confirmation gate', () => {
     expect(previews).toHaveLength(1);
     expect(previews[0]!.preview).toMatchObject({ step: 2, total: 2100 });
     expect(second.events.filter((e) => e.type === 'order')).toHaveLength(0);
-    // the second place_order call in the same turn is refused by the gate
+    // one yes is one attempt: code calls place_order exactly once per message
     const ends = second.events.filter((e) => e.type === 'tool_end' && e.name === 'place_order');
-    expect(ends.map((e) => e.ok)).toEqual([true, false]);
+    expect(ends.map((e) => e.ok)).toEqual([true]);
     placeCalls = 1;
     const third = await chat(app, token, 'yes, place the order', first.conv);
     expect(third.events.filter((e) => e.type === 'order')).toHaveLength(1);
@@ -481,5 +481,48 @@ describe('behaviour added in review', () => {
     const r = await chat(app, token, 'get me food');
     expect(types(r)).not.toContain('preview');
     expect(r.events.filter((e) => e.type === 'tool_end')[1]!.summary).toMatch(/OVER_LIMIT/);
+  });
+});
+
+describe('confirming needs no model', () => {
+  const boom = () => { throw new Error('model is down'); };
+
+  it('places the order, in the right language, while the model is down', async () => {
+    const d = plain('Delhi');
+    const { app, token } = await setup(addAndPreview(d.id));
+    const first = await chat(app, token, 'ek dish mangwa do');
+    shared.use(boom as never);
+    const r = await chat(app, token, 'haan', first.conv);
+    expect(types(r).filter((t) => t !== 'text')).toEqual(['start', 'tool_start', 'tool_end', 'order', 'cart', 'done']);
+    expect(said(r)).toMatch(/order place ho gaya hai/);
+    expect(r.events.at(-1)!.usage).toMatchObject({ input_tokens: 0, output_tokens: 0, cost_usd: 0, tool_calls: 1 });
+    expect(r.raw).not.toMatch(/cnf_/);
+    expect(await orders(app, token)).toHaveLength(1);
+  });
+
+  it('checks the cart from the button, keeps a stated limit, and never orders by itself', async () => {
+    const d = plain('Delhi');
+    const { app, token } = await setup({ text: 'Noted.' });
+    await api(app.base, 'POST', '/api/cart/items', { token, body: { dish_id: d.id } });
+    const first = await chat(app, token, `keep it under ${d.price - 1} rupees`);
+    shared.use(boom as never);
+    const over = await chat(app, token, 'Check my order', first.conv);
+    expect(types(over)).not.toContain('preview');
+    expect(said(over)).toMatch(/Nothing has been ordered/);
+    const fine = await chat(app, token, 'Check my order');
+    expect(types(fine)).toContain('preview');
+    expect(await orders(app, token)).toHaveLength(0);
+  });
+
+  it('explains a failed confirmation and orders nothing', async () => {
+    const d = plain('Delhi');
+    const { app, token } = await setup(addAndPreview(d.id));
+    const first = await chat(app, token, 'get me food');
+    const { profile } = (await api(app.base, 'GET', '/api/me', { token })).json;
+    await api(app.base, 'PUT', '/api/profile', { token, body: { ...profile, address: 'A new address' } });
+    shared.use(boom as never);
+    const r = await chat(app, token, 'yes', first.conv);
+    expect(said(r)).toMatch(/Nothing has been ordered/);
+    expect(await orders(app, token)).toHaveLength(0);
   });
 });

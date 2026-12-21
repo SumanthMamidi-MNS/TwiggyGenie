@@ -29,3 +29,6 @@
 - **2026-12-21, production refuses to start without `DATABASE_URL`:** the built-in database ran out of memory on the 512 MB free server, while with Postgres the app uses about 160 MB.
 - **2026-12-21, one public branch:** GitHub shows only `main`; work happens on a local branch and is merged when checked.
 - **2026-12-21, the simulator timer re-arms for every new order:** live testing showed a new order waiting behind an older one with a later deadline.
+- **2026-12-21, a silent model counts as busy:** Gemini sometimes connected and never answered, so after 10 seconds the backup model takes over.
+- **2026-12-21, public test logins are created by the app:** the contest checklist asks for them, and their profiles are restored at every start.
+- **2026-12-21, code places the order, not the model:** live testing showed a busy free tier could block a simple yes, and removing the tool from the model is also safer.

@@ -11,6 +11,7 @@ const CORE = new Set([
 const FILLER = new Set([
   'the', 'it', 'my', 'this', 'that', 'order', 'please', 'pls', 'plz', 'now', 'ji', 'hai', 'ho', 'to', 'go', 'do', "let's", 'lets',
   'then', 'perfect', 'great', 'good', 'fine', 'looks', 'sounds', 'all', 'right', 'dijiye', 'de', 'kar', 'karo', 'kardo', 'isko', 'yahi', 'wahi', 'sir', 'bhai',
+  'i', 'amount', 'total',
 ]);
 const BLOCK = new Set([
   'no', 'not', 'nope', 'nah', "don't", 'dont', 'never', 'nahi', 'nahin', 'nhi', 'mat', 'ruko', 'ruk', 'wait', 'stop', 'cancel', 'hold', 'later', 'but', 'par', 'lekin',

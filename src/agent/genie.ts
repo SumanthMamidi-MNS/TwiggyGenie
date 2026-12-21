@@ -3,6 +3,7 @@ import { isStepCount, jsonSchema, streamText, tool, type ModelMessage, type Tool
 import type { Ctx } from '../ctx.js';
 import { issueAgentToken, revokeToken } from '../services/auth.js';
 import { viewCart } from '../services/cart.js';
+import { replyLanguage } from './language.js';
 import { costUsd } from './prices.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 import { TextGate } from './guard.js';
@@ -220,8 +221,10 @@ export async function runTurn(t: TurnInput): Promise<void> {
     const messages: ModelMessage[] = history.map((m) => ({ role: m.role, content: m.content || '(no text)' }));
     const cart = await viewCart(ctx, userId);
     const pend = pendingUsable(conv, ctx.now());
+    const language = replyLanguage(history.filter((m) => m.role === 'user').map((m) => m.content));
     const context = [
       'Current state (from the server):',
+      `Reply language: ${language === 'hinglish' ? 'Hinglish (Hindi in Latin script)' : 'English only'}.`,
       cart.items.length
         ? `Cart from ${cart.restaurant?.name} (${cart.restaurant?.id}): ${cart.items.map((i) => `${i.quantity} x ${i.name} (${i.dish_id}, ₹${i.unit_price})`).join('; ')}. Total ₹${cart.total}, ETA ${cart.eta_minutes} min.`
         : 'Cart is empty.',

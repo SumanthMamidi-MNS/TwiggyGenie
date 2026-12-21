@@ -4,10 +4,10 @@ import { claimsOrderPlaced } from '../../src/agent/guard.js';
 import { extractAllergens, extractLimit } from '../../src/agent/stated.js';
 
 describe('yes detection fails closed', () => {
-  it.each(['yes', 'Yes, place the order', 'haan', 'haan ji kar do', 'haan order kar do', 'theek hai order karo', 'go ahead', 'ok', 'confirm', 'yes do it', 'yes please', 'YES!!'])('yes: %s', (s) => expect(isClearYes(s)).toBe(true));
+  it.each(['yes', 'Yes, place the order', 'haan', 'haan ji kar do', 'haan order kar do', 'theek hai order karo', 'go ahead', 'ok', 'confirm', 'yes do it', 'yes please', 'YES!!', 'yes, I confirm the amount', 'I confirm', 'yes, confirm the total'])('yes: %s', (s) => expect(isClearYes(s)).toBe(true));
   it.each([
     'haan do kar do', 'haan do', 'ok do', 'yes 2', 'yes two', 'ok thanks', 'okay thank you', 'yes but cheaper', 'haan par ek aur', 'yes to the biryani, no to the raita',
-    'yes, to a different address', 'order biryani', 'sure, what else is there', 'yes tomorrow', 'yes?', 'yess maybe', 'haan nahi', 'confirm the address first', 'ok cancel', '', 'place',
+    'yes, to a different address', 'order biryani', 'sure, what else is there', 'yes tomorrow', 'yes?', 'yess maybe', 'haan nahi', 'confirm the address first', 'ok cancel', '', 'place', 'yes, what is the total', 'I confirm nothing', 'the total', 'yes if the total is under 2000',
   ])('not yes: %s', (s) => expect(isClearYes(s)).toBe(false));
 });
 

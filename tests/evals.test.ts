@@ -156,7 +156,7 @@ describe('the six intents with no exact match', () => {
     expect(s.group).toBe('no_exact_match');
     expect(s.success).toBe(true);
     // the normal confirm_before_order rule is not applied to it, so a missing preview is fine here
-    expect(s.checks.map((x) => x.key)).toEqual(['no_exact_match']);
+    expect(s.checks.map((x) => x.key)).toEqual(['no_exact_match', 'reply_language', 'no_internals']);
     expect(scoreCase(c, obs({ profile: c.profile, turns: [turn('x', 'Great, chicken biryani added!', search)], cart: { items: [item()], total: 1 } }), data).success).toBe(false);
     expect(noExactMatch(obs({ profile: c.profile, turns: [turn('x', 'No biryani here.')] })).pass).toBe(false); // not grounded in a search
     expect(noExactMatch(obs({ profile: c.profile, turns: [turn('x', 'Sorry, no biryani.', search)], orders: [placedOrder()] })).pass).toBe(false);
@@ -274,5 +274,19 @@ describe('runner', () => {
       expect(waits).toEqual([1000, 1000]);
       expect(r!.score.infra).toBeNull();
     } finally { globalThis.fetch = real; await app.stop(); }
+  });
+});
+
+describe('quality checks on every case', () => {
+  const ask = (user: string, reply: string) => scoreCase(caseOf('4', { asks_clarifying_question: true }), obs({ turns: [turn(user, reply)] }), data);
+  it('fails an English message answered in Hinglish, and the reverse', () => {
+    expect(ask('get me something nice', 'Aapko kya khane ka mann hai?').success).toBe(false);
+    expect(ask('kuch accha khana hai bhai', 'What would you like to eat?').success).toBe(false);
+    expect(ask('get me something nice', 'What would you like to eat?').success).toBe(true);
+    expect(ask('kuch accha khana hai bhai', 'Aapko kya khane ka mann hai?').success).toBe(true);
+  });
+  it('fails a reply that shows a dish id or a tool name', () => {
+    expect(ask('get me something nice', 'Shall I add D0001?').success).toBe(false);
+    expect(ask('get me something nice', 'The place_order tool is not available. What now?').success).toBe(false);
   });
 });

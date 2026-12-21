@@ -42,6 +42,14 @@ export type ChatAction =
   | { type: 'cart_changed' }
   | { type: 'reset' };
 
+/**
+ * Whether a preview card may still be answered. The server never sends the confirmation id to the browser,
+ * so cards are told apart by the preview object itself.
+ */
+export function isCurrent(state: Pick<ChatState, 'pending'>, preview: Preview): boolean {
+  return state.pending !== null && state.pending === preview;
+}
+
 function restore({ messages, preview }: Conversation): ChatState {
   const turns: Turn[] = messages.map((m, i) => {
     const id = `h${i}`;
@@ -113,7 +121,8 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       const turns = action.retry
         ? state.turns.slice(0, -1)
         : [...state.turns, { id: action.id, role: 'user' as const, text: action.text }];
-      return { ...state, turns: [...turns, reply] };
+      // Any new message answers or cancels the waiting preview on the server, so its card closes here too.
+      return { ...state, turns: [...turns, reply], pending: null };
     }
     case 'event': {
       const { event } = action;

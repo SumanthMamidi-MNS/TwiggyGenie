@@ -76,7 +76,7 @@ export function mockApi(): Plugin {
     const cart = cartOf(a);
     if (!cart.restaurant || cart.eta_minutes === null) throw new Fail(400, 'EMPTY_CART', 'Your ticket is empty.');
     const preview: Preview = {
-      confirmation_id: randomUUID(), step, expires_at: new Date(Date.now() + ttl).toISOString(),
+      step, expires_at: new Date(Date.now() + ttl).toISOString(),
       restaurant: { id: cart.restaurant.id, name: cart.restaurant.name }, items: cart.items, total: cart.total,
       address: `${a.me.profile.address}, ${a.me.profile.city}`, eta_minutes: cart.eta_minutes, warnings: cart.warnings,
     };

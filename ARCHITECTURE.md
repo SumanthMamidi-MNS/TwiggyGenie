@@ -118,7 +118,7 @@ Order shape: `{id, status, restaurant: {id,name}, items: [{dish_id,name,unit_pri
 Other shapes:
 
 - `GET /api/meta`: `{cities:[{name,lat,lng}], cuisines[], allergens[], diets[]}`
-- Preview: `{confirmation_id, step: 1|2, expires_at, restaurant:{id,name}, items, total, address, eta_minutes, warnings:[{code,message}]}`
+- Preview (`confirmation_id` is left out of chat events and conversations): `{confirmation_id, step: 1|2, expires_at, restaurant:{id,name}, items, total, address, eta_minutes, warnings:[{code,message}]}`
 - `GET /api/conversations/latest`: `{conversation_id|null, messages:[{role, content, tools?:[{id,name,args,ok,summary,duration_ms}]}], preview|null}`
 - `POST /api/tokens` `{name}`: `{id,name,token,created_at,expires_at}`. `GET /api/tokens`: `{tokens:[{id,name,created_at,expires_at,last_used_at?}]}`
 - `GET /api/orders`: `{orders:[Order]}`, newest first. Single order and cart routes return the bare object.

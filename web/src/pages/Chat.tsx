@@ -2,13 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { OrderCard, PreviewCard } from '../components/ChatCards';
 import { Ticket } from '../components/Ticket';
 import { TicketSheet } from '../components/TicketSheet';
-import { ToolTrace } from '../components/ToolTrace';
+import { stepText, ToolTrace } from '../components/ToolTrace';
 import { Icon, LoadError, Loading } from '../components/ui';
 import { allergen, DIETS, duration, list, money, plural } from '../lib/format';
 import { useMediaQuery, useOnline } from '../lib/hooks';
 import { Markdown } from '../lib/markdown';
 import { Link } from '../lib/router';
-import type { GenieTurn, Turn } from '../state/chatReducer';
+import { isCurrent, type GenieTurn, type Turn } from '../state/chatReducer';
 import { useSession } from '../state/session';
 import type { Workspace } from '../state/useWorkspace';
 
@@ -39,7 +39,7 @@ function Reply({ turn, workspace, question, last, onSend, onChange }: {
           case 'order': return <OrderCard key={i} order={block.order} />;
           case 'preview': return (
             <PreviewCard key={i} preview={block.preview} busy={streaming} onSend={onSend} onChange={onChange}
-              active={chat.pending?.confirmation_id === block.preview.confirmation_id} />
+              active={isCurrent(chat, block.preview)} />
           );
         }
       })}
@@ -174,7 +174,7 @@ export function Chat({ workspace }: { workspace: Workspace }) {
   const lastBlock = last?.role === 'assistant' ? last.blocks.at(-1) : undefined;
   const lastStep = lastBlock?.kind === 'tools' ? lastBlock.steps.at(-1) : undefined;
   const isRestored = last?.id.startsWith('h') ?? true;
-  const announcement = streaming ? lastStep?.result?.summary ?? 'Genie is replying' : isRestored ? '' : spoken(last);
+  const announcement = streaming ? (lastStep?.result ? stepText(lastStep.result) : 'Genie is replying') : isRestored ? '' : spoken(last);
 
   return (
     <div className="desk">

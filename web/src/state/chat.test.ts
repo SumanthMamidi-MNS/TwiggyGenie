@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cartSummary } from '../lib/format';
 import type { Cart, ChatEvent, Preview } from '../lib/types';
-import { chatReducer, initialChat, sameCart, type ChatState } from './chatReducer';
+import { chatReducer, initialChat, isCurrent, sameCart, type ChatState } from './chatReducer';
 
 const cart = (quantity: number, price = 1150): Cart => ({
   restaurant: { id: 'R001', name: 'Chaat Hub 1', cuisine: 'South Indian', is_open: true },
@@ -12,7 +12,7 @@ const cart = (quantity: number, price = 1150): Cart => ({
   total: price * quantity, item_count: quantity, eta_minutes: 20, avoid_allergens: [], warnings: [],
 });
 const preview: Preview = {
-  confirmation_id: 'c1', step: 1, expires_at: '2026-12-21T10:00:00Z', restaurant: { id: 'R001', name: 'Chaat Hub 1' },
+  step: 1, expires_at: '2026-12-21T10:00:00Z', restaurant: { id: 'R001', name: 'Chaat Hub 1' },
   items: cart(1).items, total: 1150, address: 'MG Road', eta_minutes: 20, warnings: [],
 };
 const event = (state: ChatState, e: ChatEvent, cartChanged = false) =>
@@ -36,10 +36,19 @@ describe('chat state', () => {
   const waiting = event(sent, { type: 'preview', preview });
 
   it('drops the pending preview when the cart changes, and only then', () => {
-    expect(waiting.pending?.confirmation_id).toBe('c1');
+    expect(waiting.pending).toBe(preview);
     expect(event(waiting, { type: 'cart', cart: cart(1) }, false).pending).not.toBeNull();
     expect(event(waiting, { type: 'cart', cart: cart(2) }, true).pending).toBeNull();
     expect(chatReducer(waiting, { type: 'cart_changed' }).pending).toBeNull();
+  });
+  it('only the newest unanswered preview can be confirmed', () => {
+    const second: Preview = { ...preview, step: 2 };
+    const answered = chatReducer(waiting, { type: 'send', id: 'm2', text: 'yes', retry: false });
+    expect(isCurrent(waiting, preview)).toBe(true);
+    expect(isCurrent(answered, preview)).toBe(false);
+    const asked = event(answered, { type: 'preview', preview: second });
+    expect(isCurrent(asked, second)).toBe(true);
+    expect(isCurrent(asked, preview)).toBe(false);
   });
   it('replaces the failed reply on retry without repeating the message', () => {
     const failed = chatReducer(sent, { type: 'failed', error: { code: 'X', message: 'No.' } });

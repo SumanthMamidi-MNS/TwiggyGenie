@@ -47,7 +47,6 @@ export interface Cart {
 }
 
 export interface Preview {
-  confirmation_id: string;
   step: 1 | 2;
   expires_at: string;
   restaurant: { id: string; name: string };

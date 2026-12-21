@@ -13,6 +13,13 @@ const RUNNING: Record<string, string> = {
   cancel_order: 'Cancelling the order',
 };
 
+/** Failed steps arrive as "CODE: what happened. Advice for the assistant." People only need the middle part. */
+export function stepText(result: { ok: boolean; summary: string }): string {
+  if (result.ok) return result.summary;
+  const text = result.summary.replace(/^[A-Z][A-Z_]+: /, '');
+  return /^.*?[.!](?=\s|$)/.exec(text)?.[0] ?? text;
+}
+
 /** One plain line per step. Each opens to show the tool, its arguments and its time. */
 export function ToolTrace({ steps, live }: { steps: ToolStep[]; live: boolean }) {
   return (
@@ -28,7 +35,7 @@ export function ToolTrace({ steps, live }: { steps: ToolStep[]; live: boolean })
                   {state === 'ok' && <Icon name="check" size={13} />}
                   {(state === 'failed' || state === 'unfinished') && <Icon name="close" size={13} />}
                 </span>
-                <span>{result?.summary ?? RUNNING[step.name] ?? step.name}</span>
+                <span>{result ? stepText(result) : RUNNING[step.name] ?? step.name}</span>
                 <Icon name="chevron" size={14} />
               </summary>
               <div className="trace-detail mono">

@@ -55,7 +55,7 @@ function num(v: string | undefined, fallback: number): number {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Partial<Config> = {}): Config {
-  const publicUrl = env.PUBLIC_URL?.trim() || undefined;
+  const publicUrl = env.PUBLIC_URL?.trim() || env.RENDER_EXTERNAL_URL?.trim() || undefined;
   const trust = env.TRUST_PROXY;
   const base: Config = {
     port: num(env.PORT, 3000),

@@ -146,6 +146,10 @@
   .new-chat { margin-top: 2px; }
   .preview-actions .btn { flex: 1 1 100%; }
 }
+@media (max-width: 359px) {
+  .top { padding-left: 10px; }
+  .top nav a { padding: 0 6px; font-size: 0.875rem; }
+}
 
 @keyframes think { 50% { opacity: 0.25; } }
 @keyframes spin { to { rotate: 1turn; } }

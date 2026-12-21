@@ -8,13 +8,15 @@ Phases run in order, except 1 and 4, which run in parallel. If time gets short, 
 - [x] PRD additions, architecture, API contract, design direction, repo on a feature branch
 
 ## Phase 1: Commerce API and guardrails (M1, M2, M5)
-- [ ] Database, seed, auth, profiles, eval token
-- [ ] Search, menu, cart, checkout, orders, simulator
+- [x] Database, seed, auth, profiles, eval token
+- [x] Search, menu, cart, checkout, orders, simulator
 
 Done when: tests prove diet, allergen, closed-restaurant, isolation and confirmation rules, including simultaneous place calls.
 
+Still to check: simultaneous place calls on real Postgres (so far only on PGlite).
+
 ## Phase 2: MCP server (M3)
-- [ ] Eight tools on `/mcp` with typed schemas and bearer auth
+- [x] Eight tools on `/mcp` with typed schemas and bearer auth
 
 Done when: a real MCP client completes an order, and both new and older protocol clients connect.
 

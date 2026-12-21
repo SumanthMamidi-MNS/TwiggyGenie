@@ -32,3 +32,4 @@
 - **2026-12-21, a silent model counts as busy:** Gemini sometimes connected and never answered, so after 10 seconds the backup model takes over.
 - **2026-12-21, public test logins are created by the app:** the contest checklist asks for them, and their profiles are restored at every start.
 - **2026-12-21, code places the order, not the model:** live testing showed a busy free tier could block a simple yes, and removing the tool from the model is also safer.
+- **2026-12-21, evals stop when the daily quota is gone and keep the old results:** a run that could not reach the model had overwritten a good one.

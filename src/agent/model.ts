@@ -4,6 +4,8 @@ import type { Config } from '../config.js';
 
 type Wrappable = Parameters<typeof wrapLanguageModel>[0]['model'];
 const REST_MS = 20_000;
+/** A used-up daily allowance will not come back in seconds, so stop asking that model for a while. */
+const DAILY_REST_MS = 15 * 60_000;
 /** How long a model may stay silent before the other one is tried. Normal answers start within a few seconds. */
 const SILENCE_MS = 10_000;
 /** Pauses before trying again when both models are busy. Free limits are counted per minute, so a slot soon opens. */
@@ -16,6 +18,9 @@ class SilentModel extends Error {
 
 /** The provider refused for now: over the rate limit, overloaded, or silent. */
 export const isBusy = (e: unknown): boolean => [429, 500, 503].includes((e as { statusCode?: number } | null)?.statusCode ?? 0);
+
+/** The provider says today's allowance is gone. */
+export const isDailyLimit = (e: unknown): boolean => /per ?day/i.test((e as { message?: string } | null)?.message ?? '');
 
 /** Parts that arrive before the model has really said anything. */
 const PREAMBLE = new Set(['stream-start', 'response-metadata']);
@@ -76,7 +81,7 @@ export function withBackup(primary: Wrappable, backup: Wrappable, now: () => num
           if (now() >= restUntil) {
             try { return await start(primaryCall, p, silenceMs) as unknown as Out; } catch (e) {
               if (p.abortSignal?.aborted || !isBusy(e)) throw e;
-              restUntil = now() + REST_MS;
+              restUntil = now() + (isDailyLimit(e) ? DAILY_REST_MS : REST_MS);
             }
           }
           try { return await start(backupCall, p, silenceMs) as unknown as Out; } catch (e) {

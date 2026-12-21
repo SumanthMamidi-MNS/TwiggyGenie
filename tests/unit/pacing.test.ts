@@ -27,5 +27,9 @@ describe('eval pacing', () => {
     await expect((paceModel(bad.base, 10, bad.clock).model as any).doStream({ prompt: [] })).rejects.toThrow('busy');
     expect(bad.calls()).toBe(1);
     expect(isBusy(busy(429, 'Quota exceeded: requests per day'))).toBe(false);
+    const spent = fake(() => busy(429, 'Generate content requests per day limit exceeded'));
+    const p = paceModel(spent.base, 10, spent.clock);
+    await expect((p.model as any).doStream({ prompt: [] })).rejects.toThrow('per day');
+    expect([spent.calls(), p.dailyLimitHit()]).toEqual([1, true]);
   });
 });

@@ -23,6 +23,8 @@ export interface RunOptions {
   sleep?: (ms: number) => Promise<void>;
   /** Milliseconds spent waiting for the provider so far. */
   pausedMs?: () => number;
+  /** True once there is no point in going on, for example when the daily quota is used up. */
+  halted?: () => boolean;
   /** Extra rounds for cases that hit infrastructure errors. */
   infraRetries?: number;
   log?: (s: string) => void;
@@ -149,7 +151,7 @@ export async function runEvals(opts: RunOptions): Promise<CaseRun[]> {
   const worker = async () => {
     for (;;) {
       const i = queue[next++];
-      if (i === undefined) return;
+      if (i === undefined || (opts.halted?.() && out[i])) return;
       const { c, run } = jobs[i]!;
       const r = await runCase(opts.base, c, data, opts.sleep, opts.pausedMs);
       out[i] = { ...r, case: c, run };
@@ -161,7 +163,7 @@ export async function runEvals(opts: RunOptions): Promise<CaseRun[]> {
     // Only provider or network errors are played again. A scored failure always stands.
     queue = out.flatMap((r, i) => (r.score.infra && !r.score.infra.includes('AGENT_NOT_CONFIGURED') ? [i] : []));
     next = 0;
-    if (!queue.length || round >= (opts.infraRetries ?? 0)) break;
+    if (!queue.length || round >= (opts.infraRetries ?? 0) || opts.halted?.()) break;
     log(`Playing ${queue.length} case(s) again after infrastructure errors`);
   }
   return out;
@@ -216,12 +218,18 @@ async function main() {
 
   const concurrency = pace ? 1 : args.concurrency; // one at a time, so waiting can be charged to the right turn
   console.log(`Running ${cases.length} case(s) x ${args.repeat} against ${base} (concurrency ${concurrency}${pace ? `, at most ${args.rpm} model calls a minute` : ''})`);
-  const results = await runEvals({ base, cases, concurrency, repeat: args.repeat, infraRetries: 2, ...(pace ? { pausedMs: pace.pausedMs } : {}), log: (s) => console.log(s) });
+  const results = await runEvals({ base, cases, concurrency, repeat: args.repeat, infraRetries: 2, ...(pace ? { pausedMs: pace.pausedMs, halted: pace.dailyLimitHit } : {}), log: (s) => console.log(s) });
   const unconfigured = results.length > 0 && results.every((r) => r.score.infra?.includes('AGENT_NOT_CONFIGURED'));
   if (unconfigured) {
     console.error('The server answered AGENT_NOT_CONFIGURED: it has no model key. Nothing was scored.');
     if (stop) await stop();
     process.exit(2);
+  }
+  if (pace?.dailyLimitHit()) {
+    // Never replace good results with a run that could not reach the model.
+    console.error("Today's free model quota is used up, so this run is incomplete. Nothing was written. Try again after it resets.");
+    if (stop) await stop();
+    process.exit(3);
   }
   const dir = args.out ?? fileURLToPath(new URL('./results', import.meta.url));
   writeResults(results, { model, date: new Date().toISOString(), runs: args.repeat, base: baseEnv ? base : 'in-process (memory database)' }, dir);

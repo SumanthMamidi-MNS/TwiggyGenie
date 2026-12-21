@@ -1,14 +1,15 @@
 import { wrapLanguageModel, type LanguageModel } from 'ai';
+import { isDailyLimit } from '../src/agent/model.js';
 
 type Wrappable = Parameters<typeof wrapLanguageModel>[0]['model'];
 const RETRY_WAITS = [5_000, 15_000, 30_000, 60_000];
 
 /** Total time spent waiting for the provider's rate limit or an overloaded model, so it can be left out of latency. */
-export interface Pace { model: LanguageModel; pausedMs(): number }
+export interface Pace { model: LanguageModel; pausedMs(): number; dailyLimitHit(): boolean }
 
 export const isBusy = (e: unknown): boolean => {
   const err = e as { statusCode?: number; message?: string };
-  if (/per ?day/i.test(err?.message ?? '')) return false; // waiting a minute does not bring back a daily quota
+  if (isDailyLimit(e)) return false; // waiting a minute does not bring back a daily quota
   return err?.statusCode === 429 || err?.statusCode === 503;
 };
 
@@ -16,6 +17,7 @@ export const isBusy = (e: unknown): boolean => {
 export function paceModel(base: Wrappable, rpm: number, clock = { now: () => Date.now(), sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) }): Pace {
   const starts: number[] = [];
   let paused = 0;
+  let daily = false;
   const pause = async (ms: number) => { paused += ms; await clock.sleep(ms); };
   const slot = async () => {
     for (;;) {
@@ -33,6 +35,7 @@ export function paceModel(base: Wrappable, rpm: number, clock = { now: () => Dat
           await slot();
           const began = clock.now();
           try { return await doStream(); } catch (e) {
+            if (isDailyLimit(e)) daily = true;
             const wait = RETRY_WAITS[attempt];
             if (wait === undefined || !isBusy(e)) throw e;
             paused += clock.now() - began; // the refused attempt is provider trouble too, not agent latency
@@ -42,5 +45,5 @@ export function paceModel(base: Wrappable, rpm: number, clock = { now: () => Dat
       },
     },
   });
-  return { model, pausedMs: () => paused };
+  return { model, pausedMs: () => paused, dailyLimitHit: () => daily };
 }

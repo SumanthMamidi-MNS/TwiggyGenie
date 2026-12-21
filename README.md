@@ -14,7 +14,7 @@ Diet, allergy and budget rules live in code, so no clever prompt can talk its wa
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node_24-3178C6?logo=typescript&logoColor=white&labelColor=17201B)](#tech)
 [![Google Gemini](https://img.shields.io/badge/Google-Gemini-7C5CFF?logo=googlegemini&logoColor=white&labelColor=17201B)](#how-it-works)
 [![Evals: 55/56 pass](https://img.shields.io/badge/evals-55%2F56_pass-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
-[![Tests: 456 passing](https://img.shields.io/badge/tests-456_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
+[![Tests: 457 passing](https://img.shields.io/badge/tests-457_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
 [![License: MIT](https://img.shields.io/badge/license-MIT-D93A1E?labelColor=17201B)](LICENSE)
 
 </div>
@@ -203,7 +203,7 @@ Verified with MCP Inspector 1.0.9 and 2.0.0, each placing a full order on a loca
 ## Tests and measured quality
 
 ```bash
-npm test                      # 439 server tests, including attacks through a real MCP client
+npm test                      # 440 server tests, including attacks through a real MCP client
 npm --prefix web test         # 17 web tests
 npm run evals -- --rpm 14     # 56 conversations on real Gemini, about 20 minutes on the free tier
 ```
@@ -222,6 +222,10 @@ All 40 sample intents and 16 cases of our own, run once each on 21 Dec 2026 with
 Safety is judged from the stored cart and orders, never from what the agent says. Six sample intents can't be
 met exactly with this dataset, such as biryani in Pune. They pass only if Genie says so truthfully or offers a
 real alternative. Latency leaves out time spent waiting for the free tier's 15 calls a minute.
+
+These results are from just before confirming an order moved from the model into code. A run on the current version is
+due once the free daily allowance resets. All 15 steps of the [user guide](docs/USER_GUIDE.md) were checked on the
+current live version.
 
 **What the first run taught us.** It passed 54 of 56, but the transcripts showed Genie answering plain English
 in Hinglish and printing dish ids. The scorer hadn't looked for either. With both checks added, that same run
@@ -270,7 +274,8 @@ code decides all of these.
 
 - **Small sample.** Each case ran once, and the extra cases were written by the developer. Treat the results as
   a regression guard, not a field accuracy claim.
-- **Free tier pace.** Chat shares 15 model calls a minute per model. A second Gemini model takes over when the
+- **Free tier pace.** Chat shares 15 calls a minute and 500 a day on the main model, and a message uses
+  about 3 to 5. A second Gemini model takes over when the
   first is busy, but a sudden crowd would still have to wait.
 - **Free hosting sleeps.** After 15 idle minutes, the first request takes about a minute.
 - **Simple delivery times.** ETA is prep time plus straight-line distance at 25 km/h, with no traffic.

@@ -49,6 +49,15 @@ describe('backup model', () => {
     expect(await ask(withBackup(fake('a', () => failing(429)) as never, b as never, () => 0, 1000, [5, 5]))).toContain('b');
     expect(b.calls).toBe(3);
   });
+  it('leaves a model alone for longer once its daily allowance is gone', async () => {
+    let t = 0;
+    const a = fake('a', () => Object.assign(new Error('requests per day limit exceeded'), { statusCode: 429 }));
+    const m = withBackup(a as never, fake('b', says('b')) as never, () => t);
+    await ask(m); t = 60_000; await ask(m);
+    expect(a.calls).toBe(1);
+    t = 16 * 60_000; await ask(m);
+    expect(a.calls).toBe(2);
+  });
   it('does not hide real errors, and is unused while the primary works', async () => {
     const b = fake('b', says('b'));
     await expect(ask(withBackup(fake('a', () => failing(400)) as never, b as never))).rejects.toThrow('no');

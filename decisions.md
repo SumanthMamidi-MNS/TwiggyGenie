@@ -21,3 +21,5 @@
 - **2026-12-21, tests start from one seeded database dump:** starting a fresh database per file took 5 seconds each and caused timeouts.
 - **2026-12-21, Render in Singapore on a paid plan:** closest region to India, and a sleeping free service could fail the judges' tests.
 - **2026-12-21, confirmation ids never reach the browser:** the web app tells previews apart by the preview itself, and a new message closes the old card.
+- **2026-12-21, Gemini 3.5 Flash-Lite as the default model:** 3.8 Flash timed out on three of three probes, while Flash-Lite answered all three and costs less; safety does not depend on the model.
+- **2026-12-21, evals pace themselves:** the free tier allows 15 model calls a minute, so waiting is left out of latency and only provider errors are replayed.

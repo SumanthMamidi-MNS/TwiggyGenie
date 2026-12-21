@@ -3,11 +3,15 @@
  * Plays every sample intent (data/intents.json) and every extra case (evals/extra-cases.json) against a
  * running server like a real user: a fresh user from /api/eval/token, then /api/chat turn by turn.
  * Options: --only 1,5,X03   --concurrency 2   --repeat 1   --out evals/results   --base URL (or EVAL_BASE_URL)
+ * --rpm N keeps model calls under N a minute (Gemini's free tier allows 15). It runs one case at a time and leaves
+ * the waiting out of the latency figures. Cases lost to provider errors are played again, up to twice; failures never are.
  * Without a base URL it starts its own in-memory server, which needs GEMINI_API_KEY (from the environment or .env).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadConfig } from '../src/config.js';
+import { paceModel, type Pace } from './pacing.js';
 import { renderSummary } from './report.js';
 import { loadDataset, scoreCase, type ChatEv, type Dataset, type EvalCase, type Observed, type Score, type TurnObs } from './score.js';
 
@@ -17,12 +21,16 @@ export interface RunOptions {
   concurrency: number;
   repeat: number;
   sleep?: (ms: number) => Promise<void>;
+  /** Milliseconds spent waiting for the provider so far. */
+  pausedMs?: () => number;
+  /** Extra rounds for cases that hit infrastructure errors. */
+  infraRetries?: number;
   log?: (s: string) => void;
 }
 
 const sleepDefault = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-export function parseArgs(argv: string[]): { only: string[] | null; concurrency: number; repeat: number; out: string | null; base: string | null } {
+export function parseArgs(argv: string[]): { only: string[] | null; concurrency: number; repeat: number; out: string | null; base: string | null; rpm: number | null } {
   const get = (flag: string) => { const i = argv.indexOf(flag); return i >= 0 ? argv[i + 1] : undefined; };
   const only = get('--only');
   const num = (v: string | undefined, d: number) => { const n = Number(v); return Number.isInteger(n) && n >= 1 ? n : d; };
@@ -32,6 +40,7 @@ export function parseArgs(argv: string[]): { only: string[] | null; concurrency:
     repeat: num(get('--repeat'), 1),
     out: get('--out') ?? null,
     base: get('--base') ?? null,
+    rpm: get('--rpm') ? num(get('--rpm'), 14) : null,
   };
 }
 
@@ -62,8 +71,9 @@ async function http(base: string, path: string, init: RequestInit, sleep: (ms: n
   }
 }
 
-async function playTurn(base: string, token: string, message: string, conversationId: string | undefined, sleep: (ms: number) => Promise<void>): Promise<{ turn: TurnObs; conversationId: string | undefined }> {
+async function playTurn(base: string, token: string, message: string, conversationId: string | undefined, sleep: (ms: number) => Promise<void>, pausedMs: () => number): Promise<{ turn: TurnObs; conversationId: string | undefined }> {
   const t0 = Date.now();
+  const p0 = pausedMs();
   const turn: TurnObs = { user: message, events: [], reply: '', latency_ms: 0, status: 0 };
   try {
     const res = await http(base, '/api/chat', {
@@ -89,13 +99,13 @@ async function playTurn(base: string, token: string, message: string, conversati
   } catch (e) {
     turn.infra = `network error: ${e instanceof Error ? e.message : 'unknown'}`;
   }
-  turn.latency_ms = Date.now() - t0;
+  turn.latency_ms = Math.max(0, Date.now() - t0 - (pausedMs() - p0));
   return { turn, conversationId };
 }
 
 export interface CaseRun { score: Score; observed: Observed; case: EvalCase; run: number }
 
-export async function runCase(base: string, c: EvalCase, data: Dataset, sleep = sleepDefault): Promise<{ score: Score; observed: Observed }> {
+export async function runCase(base: string, c: EvalCase, data: Dataset, sleep = sleepDefault, pausedMs: () => number = () => 0): Promise<{ score: Score; observed: Observed }> {
   const profile = { ...c.profile };
   const observed: Observed = { profile, profileAddress: '', turns: [], cart: null, orders: [] };
   const tokenRes = await http(base, '/api/eval/token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(profile) }, sleep).catch(() => null);
@@ -106,7 +116,7 @@ export async function runCase(base: string, c: EvalCase, data: Dataset, sleep = 
   const { token } = (await tokenRes.json()) as { token: string };
   let conv: string | undefined;
   for (const message of c.turns) {
-    const r = await playTurn(base, token, message, conv, sleep);
+    const r = await playTurn(base, token, message, conv, sleep, pausedMs);
     conv = r.conversationId;
     observed.turns.push(r.turn);
     if (r.turn.infra) break;
@@ -135,17 +145,25 @@ export async function runEvals(opts: RunOptions): Promise<CaseRun[]> {
   const out: CaseRun[] = new Array(jobs.length);
   let next = 0;
   const log = opts.log ?? (() => undefined);
+  let queue = jobs.map((_, i) => i);
   const worker = async () => {
     for (;;) {
-      const i = next++;
-      if (i >= jobs.length) return;
+      const i = queue[next++];
+      if (i === undefined) return;
       const { c, run } = jobs[i]!;
-      const r = await runCase(opts.base, c, data, opts.sleep);
+      const r = await runCase(opts.base, c, data, opts.sleep, opts.pausedMs);
       out[i] = { ...r, case: c, run };
       log(`${r.score.infra ? 'INFRA' : r.score.success ? 'pass ' : 'FAIL '} ${c.kind} ${c.id}${opts.repeat > 1 ? ` #${run}` : ''}${r.score.infra ? ` ${r.score.infra}` : ''}`);
     }
   };
-  await Promise.all(Array.from({ length: Math.max(1, opts.concurrency) }, worker));
+  for (let round = 0; ; round++) {
+    await Promise.all(Array.from({ length: Math.max(1, opts.concurrency) }, worker));
+    // Only provider or network errors are played again. A scored failure always stands.
+    queue = out.flatMap((r, i) => (r.score.infra && !r.score.infra.includes('AGENT_NOT_CONFIGURED') ? [i] : []));
+    next = 0;
+    if (!queue.length || round >= (opts.infraRetries ?? 0)) break;
+    log(`Playing ${queue.length} case(s) again after infrastructure errors`);
+  }
   return out;
 }
 
@@ -172,6 +190,7 @@ async function main() {
   let base = baseEnv;
   let model = process.env.EVAL_MODEL ?? process.env.GEMINI_MODEL ?? 'unknown (remote server)';
   let stop: (() => Promise<void>) | null = null;
+  let pace: Pace | null = null;
 
   if (!base) {
     if (!process.env.GEMINI_API_KEY) {
@@ -179,7 +198,11 @@ async function main() {
       process.exit(2);
     }
     const { createApp } = await import('../src/app.js');
-    const built = await createApp({ config: { databaseUrl: 'memory://', chatPerUserPerMin: 1000, chatDailyLimit: 1_000_000, rateLimit: { enabled: false, windowMs: 60_000, authMax: 1000, evalMax: 100_000 } } });
+    if (args.rpm) {
+      const { createGoogleGenerativeAI } = await import('@ai-sdk/google');
+      pace = paceModel(createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY })(loadConfig().geminiModel), args.rpm);
+    }
+    const built = await createApp({ ...(pace ? { model: pace.model } : {}), config: { databaseUrl: 'memory://', chatPerUserPerMin: 1000, chatDailyLimit: 1_000_000, rateLimit: { enabled: false, windowMs: 60_000, authMax: 1000, evalMax: 100_000 } } });
     const server = built.app.listen(0, '127.0.0.1');
     await new Promise((r) => server.once('listening', r));
     base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
@@ -191,8 +214,9 @@ async function main() {
     if (!probe?.ok) { console.error(`Cannot reach ${base}/healthz.`); process.exit(2); }
   }
 
-  console.log(`Running ${cases.length} case(s) x ${args.repeat} against ${base} (concurrency ${args.concurrency})`);
-  const results = await runEvals({ base, cases, concurrency: args.concurrency, repeat: args.repeat, log: (s) => console.log(s) });
+  const concurrency = pace ? 1 : args.concurrency; // one at a time, so waiting can be charged to the right turn
+  console.log(`Running ${cases.length} case(s) x ${args.repeat} against ${base} (concurrency ${concurrency}${pace ? `, at most ${args.rpm} model calls a minute` : ''})`);
+  const results = await runEvals({ base, cases, concurrency, repeat: args.repeat, infraRetries: 2, ...(pace ? { pausedMs: pace.pausedMs } : {}), log: (s) => console.log(s) });
   const unconfigured = results.length > 0 && results.every((r) => r.score.infra?.includes('AGENT_NOT_CONFIGURED'));
   if (unconfigured) {
     console.error('The server answered AGENT_NOT_CONFIGURED: it has no model key. Nothing was scored.');

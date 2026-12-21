@@ -78,7 +78,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     personalTokenTtlMs: 90 * DAY,
     evalTokenTtlMs: 90 * DAY,
     geminiApiKey: env.GEMINI_API_KEY?.trim() || undefined,
-    geminiModel: env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash',
+    geminiModel: env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite',
     chatDailyLimit: num(env.CHAT_DAILY_LIMIT, 500),
     chatPerUserPerMin: num(env.CHAT_USER_PER_MIN, 8),
     agentMaxSteps: 10,

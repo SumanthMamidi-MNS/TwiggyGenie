@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDb } from '../src/db/index.js';
+import { createDb, strictSsl } from '../src/db/index.js';
 import { applySchema, seed } from '../src/db/seed.js';
 import { loadConfig } from '../src/config.js';
 
@@ -74,5 +74,13 @@ describe('database adapter', () => {
 
   it('rejects unknown schemes', () => {
     expect(() => createDb('mysql://x')).toThrow(/Unsupported/);
+  });
+});
+
+describe('strictSsl', () => {
+  it('names the strict mode and leaves the rest of the address alone', () => {
+    expect(strictSsl('postgresql://u:p@h/db?sslmode=require&channel_binding=require')).toBe('postgresql://u:p@h/db?sslmode=verify-full&channel_binding=require');
+    expect(strictSsl('postgres://u:p@h/db')).toBe('postgres://u:p@h/db');
+    expect(strictSsl('postgres://u:p@h/db?sslmode=disable')).toBe('postgres://u:p@h/db?sslmode=disable');
   });
 });

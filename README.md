@@ -7,12 +7,14 @@
 Order from Twiggy's own web chat or from any assistant that speaks MCP.
 Diet, allergy and budget rules live in code, so no clever prompt can talk its way past them.
 
+**[Try it live](https://twiggy-genie-ioaf.onrender.com)** · **[Connect over MCP](#connect-an-assistant)** · **[See the results](#tests-and-measured-quality)**
+
 [![Built for India AI Open 2026](https://img.shields.io/badge/built_for-India_AI_Open_2026-F2B632?labelColor=17201B)](https://acciojob.com/aiopen)
 [![MCP server: 8 tools](https://img.shields.io/badge/MCP_server-8_tools-0B6B46?logo=modelcontextprotocol&logoColor=white&labelColor=17201B)](#connect-an-assistant)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node_24-3178C6?logo=typescript&logoColor=white&labelColor=17201B)](#tech)
 [![Google Gemini](https://img.shields.io/badge/Google-Gemini-7C5CFF?logo=googlegemini&logoColor=white&labelColor=17201B)](#how-it-works)
 [![Evals: 55/56 pass](https://img.shields.io/badge/evals-55%2F56_pass-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
-[![Tests: 443 passing](https://img.shields.io/badge/tests-443_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
+[![Tests: 444 passing](https://img.shields.io/badge/tests-444_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
 [![License: MIT](https://img.shields.io/badge/license-MIT-D93A1E?labelColor=17201B)](LICENSE)
 
 </div>
@@ -147,10 +149,12 @@ Copy `.env.example` to `.env` and add `GEMINI_API_KEY` to turn on chat. No datab
 
 ## Connect an assistant
 
+The live server is `https://twiggy-genie-ioaf.onrender.com/mcp`. For a local run, use `http://localhost:3000` instead.
+
 **1. Get a test token.** Each call creates a new user with that profile:
 
 ```bash
-curl -X POST http://localhost:3000/api/eval/token \
+curl -X POST https://twiggy-genie-ioaf.onrender.com/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
@@ -167,7 +171,7 @@ also sign up in the web app and create a token on the **Connect** page.
 **2. Use it as the bearer token** on `/mcp` (Streamable HTTP):
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp \
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-ioaf.onrender.com/mcp \
   --transport http --header "Authorization: Bearer <token>" --method tools/list
 ```
 
@@ -182,12 +186,12 @@ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp \
 | `track_order` | Status and history |
 | `cancel_order` | Cancels before the kitchen starts |
 
-Verified with MCP Inspector 1.0.9 and 2.0.0, each placing a full order.
+Verified with MCP Inspector 1.0.9 and 2.0.0, each placing a full order on a local server. The live server passed 43 checks over MCP and HTTP on 21 Dec 2026, including every trap type above and ten simultaneous order calls.
 
 ## Tests and measured quality
 
 ```bash
-npm test                      # 426 server tests, including attacks through a real MCP client
+npm test                      # 427 server tests, including attacks through a real MCP client
 npm --prefix web test         # 17 web tests
 npm run evals -- --rpm 14     # 56 conversations on real Gemini, about 20 minutes on the free tier
 ```

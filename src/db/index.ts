@@ -33,9 +33,12 @@ function pgliteDb(dataDir?: string, snapshot?: Blob): Db {
   };
 }
 
+/** Names the strict certificate check the driver already does for these modes, which also stops its startup warning. */
+export const strictSsl = (url: string) => url.replace(/([?&]sslmode=)(?:prefer|require|verify-ca)(?=&|$)/, '$1verify-full');
+
 function postgresDb(url: string): Db {
   pg.types.setTypeParser(20, (v) => Number(v));
-  const pool = new pg.Pool({ connectionString: url, max: 10, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 15_000 });
+  const pool = new pg.Pool({ connectionString: strictSsl(url), max: 10, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 15_000 });
   pool.on('error', () => { /* idle client errors must not crash the process */ });
   return {
     kind: 'postgres',

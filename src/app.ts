@@ -1,6 +1,9 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import express, { type Express } from 'express';
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import type { LanguageModel } from 'ai';
+import { registerAgentRoutes } from './agent/routes.js';
 import { loadConfig, type Config } from './config.js';
 import type { Ctx } from './ctx.js';
 import { createDb, type Db } from './db/index.js';
@@ -15,7 +18,7 @@ import { Simulator } from './services/simulator.js';
 export interface BuiltApp { app: Express; db: Db; ctx: Ctx; close(): Promise<void> }
 
 /** Builds the whole service: schema, seed, simulator, API, MCP and the web app. Does not listen. */
-export async function createApp(opts: { db?: Db; config?: Partial<Config> } = {}): Promise<BuiltApp> {
+export async function createApp(opts: { db?: Db; config?: Partial<Config>; /** Language model for Genie; tests pass the SDK's mock model. */ model?: LanguageModel } = {}): Promise<BuiltApp> {
   const config = loadConfig(process.env, opts.config);
   const ownsDb = !opts.db;
   const db = opts.db ?? createDb(config.databaseUrl);
@@ -23,7 +26,8 @@ export async function createApp(opts: { db?: Db; config?: Partial<Config> } = {}
   await seed(db, config.dataDir);
   const catalogue = await Catalogue.load(db);
 
-  const ctx = { db, config, catalogue, events: createEvents(), now: config.now ?? Date.now } as Ctx;
+  const model = opts.model ?? (config.geminiApiKey ? createGoogleGenerativeAI({ apiKey: config.geminiApiKey })(config.geminiModel) : undefined);
+  const ctx = { db, config, catalogue, model, events: createEvents(), now: config.now ?? Date.now } as Ctx;
   ctx.simulator = new Simulator(() => ctx);
 
   const app = express();
@@ -38,7 +42,7 @@ export async function createApp(opts: { db?: Db; config?: Partial<Config> } = {}
 
   app.get('/healthz', (_req, res) => { res.json({ ok: true }); });
   const mcp = mountMcp(app, ctx);
-  registerApi(app, ctx);
+  registerApi(app, ctx, (api) => registerAgentRoutes(api, ctx));
 
   const indexHtml = join(config.webDist, 'index.html');
   if (existsSync(indexHtml)) {

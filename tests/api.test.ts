@@ -345,6 +345,21 @@ describe('checkout', () => {
     expect(list.orders[0].id).toBe(placed.order.id);
   });
 
+  it('preview items carry diet, spice and allergens, and the address always names the city', async () => {
+    const t = await newUser(app.base, { diet: 'nonveg', city: 'Delhi' });
+    const d = plain('Delhi');
+    await post('/api/cart/items', { dish_id: d.id }, t);
+    await api(app.base, 'PUT', '/api/profile', { token: t, body: { address: '12 MG Road' } });
+    const p = (await post('/api/checkout/preview', {}, t)).json;
+    expect(p.items[0]).toMatchObject({ dish_id: d.id, veg_type: 'veg', spice_level: d.spice_level, allergens: d.allergens });
+    expect(p.address).toBe('12 MG Road, Delhi');
+    const o = (await post('/api/checkout/place', { confirmation_id: p.confirmation_id }, t)).json.order;
+    expect(o.address).toBe('12 MG Road, Delhi');
+    await api(app.base, 'PUT', '/api/profile', { token: t, body: { address: '5 Rajpath, Delhi' } });
+    await post('/api/cart/items', { dish_id: d.id }, t);
+    expect((await post('/api/checkout/preview', {}, t)).json.address).toBe('5 Rajpath, Delhi');
+  });
+
   it('EMPTY_CART, VALIDATION, and unknown ids', async () => {
     const t = await newUser(app.base, { diet: 'veg', city: 'Delhi' });
     expect((await post('/api/checkout/preview', {}, t)).json.error.code).toBe('EMPTY_CART');

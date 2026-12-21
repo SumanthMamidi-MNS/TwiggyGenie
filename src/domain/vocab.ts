@@ -35,6 +35,10 @@ const ALLERGEN_SYNONYMS: Record<string, Allergen[]> = {
   walnut: ['tree_nut'], walnuts: ['tree_nut'], pistachio: ['tree_nut'], pistachios: ['tree_nut'], hazelnut: ['tree_nut'], hazelnuts: ['tree_nut'],
   nut: ['peanut', 'tree_nut'], nuts: ['peanut', 'tree_nut'], allnuts: ['peanut', 'tree_nut'],
   egg: ['egg'], eggs: ['egg'],
+  moongfali: ['peanut'], mungfali: ['peanut'], moongphali: ['peanut'], mungphali: ['peanut'], singdana: ['peanut'],
+  doodh: ['dairy'], dudh: ['dairy'], paneer: ['dairy'], cheese: ['dairy'], butter: ['dairy'], ghee: ['dairy'], dahi: ['dairy'], curd: ['dairy'],
+  kaju: ['tree_nut'], badam: ['tree_nut'], akhrot: ['tree_nut'], pista: ['tree_nut'],
+  anda: ['egg'], ande: ['egg'], jhinga: ['shellfish'], gehu: ['gluten'], maida: ['gluten'],
   shellfish: ['shellfish'], prawn: ['shellfish'], prawns: ['shellfish'], shrimp: ['shellfish'], crab: ['shellfish'], lobster: ['shellfish'],
 };
 
@@ -80,6 +84,18 @@ export function normalizeAllergens(v: unknown, field = 'allergens'): Allergen[] 
     );
   }
   return ALLERGENS.filter((a) => out.has(a));
+}
+
+/** Canonical allergens for one word (case-insensitive, synonyms and plurals). Empty when the word is not an allergen term. */
+export function allergenWords(word: string): Allergen[] {
+  return ALLERGEN_SYNONYMS[key(word)] ?? [];
+}
+
+/** Address for display and orders: the saved address with the city appended unless it already names it. */
+export function displayAddress(address: string, city: string): string {
+  const a = address.trim();
+  if (!a) return city;
+  return a.toLowerCase().includes(city.toLowerCase()) ? a : `${a}, ${city}`;
 }
 
 export function cityList() {

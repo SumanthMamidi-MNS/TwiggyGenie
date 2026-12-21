@@ -21,7 +21,8 @@ Still to check: simultaneous place calls on real Postgres (so far only on PGlite
 Done when: a real MCP client completes an order, and both new and older protocol clients connect.
 
 ## Phase 3: Genie agent (M4, G1, Hinglish)
-- [ ] Streaming loop over MCP, confirmation gate, conversation memory
+- [x] Streaming loop over MCP, confirmation gate, conversation memory (tested with a scripted model)
+- [ ] Same checks with real Gemini
 
 Done when: scripted-model tests prove no order without a separate "yes".
 
@@ -32,6 +33,7 @@ Done when: scripted-model tests prove no order without a separate "yes".
 Done when: the full journey works in a browser on desktop and mobile.
 
 ## Phase 5: Evals (M6)
+- [x] Eval runner and scorers, unit-tested with fake transcripts
 - [ ] 40 sample intents plus our attack and Hinglish cases, results in README
 
 Needs: a Gemini key in `.env`.

@@ -16,3 +16,6 @@
 - **2026-12-21, TypeScript 6.0:** the ESLint TypeScript plugin does not support TypeScript 7 yet.
 - **2026-12-21, small in-house router in `web/`:** five screens do not justify a routing library.
 - **2026-12-21, ESLint 9 in `web/`:** the accessibility plugin does not support ESLint 10 yet.
+- **2026-12-21, replies stream sentence by sentence:** each sentence is checked before it is shown, so a false "order placed" claim never reaches the user.
+- **2026-12-21, any reply that is not a clear yes cancels the pending preview:** asking again is cheaper than placing an order the user did not mean.
+- **2026-12-21, tests start from one seeded database dump:** starting a fresh database per file took 5 seconds each and caused timeouts.

@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createApp, type BuiltApp } from '../src/app.js';
+import type { LanguageModel } from 'ai';
 import type { Config } from '../src/config.js';
 import type { Db } from '../src/db/index.js';
 
@@ -12,9 +13,9 @@ export interface TestApp extends BuiltApp {
 }
 
 /** Boots the whole service on an ephemeral port with a controllable clock. */
-export async function boot(config: Partial<Config> = {}, db?: Db): Promise<TestApp> {
+export async function boot(config: Partial<Config> = {}, db?: Db, model?: LanguageModel): Promise<TestApp> {
   const clock = { t: Date.now() };
-  const built = await createApp({ ...(db ? { db } : {}), config: { webDist: 'no-web-build', now: () => clock.t, rateLimit: { enabled: false, windowMs: 60_000, authMax: 1000, evalMax: 1000 }, ...config } });
+  const built = await createApp({ ...(db ? { db } : {}), ...(model ? { model } : {}), config: { webDist: 'no-web-build', now: () => clock.t, rateLimit: { enabled: false, windowMs: 60_000, authMax: 1000, evalMax: 1000 }, ...config } });
   const server: Server = await new Promise((resolve) => { const s = built.app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return {

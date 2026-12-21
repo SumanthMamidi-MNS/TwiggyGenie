@@ -90,7 +90,10 @@ export const previewOutput = z.object({
   step: z.number().describe('1 for the first confirmation, 2 for the second one required above the high-value threshold.'),
   expires_at: z.string(),
   restaurant: z.object({ id: z.string(), name: z.string() }),
-  items: z.array(z.object({ dish_id: z.string(), name: z.string(), unit_price: z.number(), quantity: z.number(), line_total: z.number() })),
+  items: z.array(z.object({
+    dish_id: z.string(), name: z.string(), veg_type: z.string(), spice_level: z.number(), allergens: z.array(z.string()),
+    unit_price: z.number(), quantity: z.number(), line_total: z.number(),
+  })),
   total: z.number(),
   address: z.string(),
   eta_minutes: z.number(),

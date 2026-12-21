@@ -113,4 +113,28 @@ CREATE TABLE IF NOT EXISTS order_events (
   at double precision NOT NULL,
   PRIMARY KEY (order_id, seq)
 );
+CREATE TABLE IF NOT EXISTS conversations (
+  id text PRIMARY KEY,
+  user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at double precision NOT NULL,
+  updated_at double precision NOT NULL,
+  turn integer NOT NULL DEFAULT 0,
+  pending jsonb,
+  max_total integer,
+  avoid jsonb NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS conversations_user_idx ON conversations(user_id, updated_at DESC);
+CREATE TABLE IF NOT EXISTS messages (
+  conversation_id text NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  seq integer NOT NULL,
+  role text NOT NULL,
+  content text NOT NULL,
+  tools jsonb,
+  created_at double precision NOT NULL,
+  PRIMARY KEY (conversation_id, seq)
+);
+CREATE TABLE IF NOT EXISTS chat_usage (
+  day text PRIMARY KEY,
+  n integer NOT NULL DEFAULT 0
+);
 `;

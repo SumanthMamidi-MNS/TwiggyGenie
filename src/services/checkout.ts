@@ -3,6 +3,7 @@ import type { Ctx } from '../ctx.js';
 import type { Queryable } from '../db/index.js';
 import { AppError, validation } from '../domain/errors.js';
 import { fingerprint } from '../domain/fingerprint.js';
+import { displayAddress } from '../domain/vocab.js';
 import { blockingError, cartWarnings, evaluateCart, loadCartRows, lockUser, type CartEval, type Warning } from './cart.js';
 import { insertOrder, loadOrder, type Order } from './orders.js';
 import { getProfile, type Profile } from './profile.js';
@@ -12,7 +13,7 @@ export interface Preview {
   step: 1 | 2;
   expires_at: string;
   restaurant: { id: string; name: string };
-  items: { dish_id: string; name: string; unit_price: number; quantity: number; line_total: number }[];
+  items: { dish_id: string; name: string; veg_type: string; spice_level: number; allergens: string[]; unit_price: number; quantity: number; line_total: number }[];
   total: number;
   address: string;
   eta_minutes: number;
@@ -33,7 +34,7 @@ const newConfirmationId = () => `cnf_${randomBytes(12).toString('base64url')}`;
 
 const fp = (userId: string, profile: Profile, avoid: string[], ev: CartEval) => fingerprint({
   userId, restaurantId: ev.restaurant.id, items: ev.lines.map((l) => ({ dish_id: l.dish_id, quantity: l.quantity, unit_price: l.unit_price })),
-  address: profile.address, lat: profile.lat, lng: profile.lng, diet: profile.diet, allergens: profile.allergens, avoid, total: ev.total,
+  address: displayAddress(profile.address, profile.city), lat: profile.lat, lng: profile.lng, diet: profile.diet, allergens: profile.allergens, avoid, total: ev.total,
 });
 
 function toPreview(ctx: Ctx, profile: Profile, ev: CartEval, id: string, step: 1 | 2, expiresAt: number): Preview {
@@ -43,8 +44,8 @@ function toPreview(ctx: Ctx, profile: Profile, ev: CartEval, id: string, step: 1
   return {
     confirmation_id: id, step, expires_at: new Date(expiresAt).toISOString(),
     restaurant: { id: ev.restaurant.id, name: ev.restaurant.name },
-    items: ev.lines.map((l) => ({ dish_id: l.dish_id, name: l.name, unit_price: l.unit_price, quantity: l.quantity, line_total: l.line_total })),
-    total: ev.total, address: profile.address, eta_minutes: ev.eta, warnings,
+    items: ev.lines.map((l) => ({ dish_id: l.dish_id, name: l.name, veg_type: l.veg_type, spice_level: l.spice_level, allergens: l.allergens, unit_price: l.unit_price, quantity: l.quantity, line_total: l.line_total })),
+    total: ev.total, address: displayAddress(profile.address, profile.city), eta_minutes: ev.eta, warnings,
     message: step === 2
       ? `This order is above ₹${ctx.config.highValueThreshold}. Show the user the total of ₹${ev.total} and ask for a second, explicit yes before calling place_order with this id.`
       : 'Show this summary to the user (items, total, address, ETA, warnings) and wait for their explicit yes before calling place_order with this id. Nothing has been ordered yet.',
@@ -121,7 +122,7 @@ async function placeInTx(ctx: Ctx, q: Queryable, userId: string, confirmationId:
   }
 
   const placed = await insertOrder(ctx, q, {
-    userId, confirmationId: c.id, restaurantId: ev.restaurant.id, total: ev.total, address: profile.address, lat: profile.lat, lng: profile.lng, eta: ev.eta,
+    userId, confirmationId: c.id, restaurantId: ev.restaurant.id, total: ev.total, address: displayAddress(profile.address, profile.city), lat: profile.lat, lng: profile.lng, eta: ev.eta,
     items: ev.lines.map((l) => ({ dish_id: l.dish_id, name: l.name, unit_price: l.unit_price, quantity: l.quantity })),
   });
   await q.query('DELETE FROM carts WHERE user_id=$1', [userId]); // cascades to items; also resets the per-order avoid list

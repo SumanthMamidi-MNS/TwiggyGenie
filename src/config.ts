@@ -32,6 +32,13 @@ export interface Config {
   personalTokenTtlMs: number;
   evalTokenTtlMs: number;
   rateLimit: RateLimitConfig;
+  geminiApiKey?: string | undefined;
+  geminiModel: string;
+  /** Global cap on chat turns per UTC day. */
+  chatDailyLimit: number;
+  /** Chat turns per user per minute. */
+  chatPerUserPerMin: number;
+  agentMaxSteps: number;
   /** Injectable clock (epoch ms) so expiry and the simulator are testable without sleeping. */
   now?: (() => number) | undefined;
 }
@@ -70,6 +77,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     sessionTtlMs: 30 * DAY,
     personalTokenTtlMs: 90 * DAY,
     evalTokenTtlMs: 90 * DAY,
+    geminiApiKey: env.GEMINI_API_KEY?.trim() || undefined,
+    geminiModel: env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash',
+    chatDailyLimit: num(env.CHAT_DAILY_LIMIT, 500),
+    chatPerUserPerMin: num(env.CHAT_USER_PER_MIN, 8),
+    agentMaxSteps: 10,
     rateLimit: { enabled: true, windowMs: 60_000, authMax: 30, evalMax: 300 },
   };
   const merged = { ...base, ...overrides };

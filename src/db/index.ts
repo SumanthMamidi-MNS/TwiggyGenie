@@ -16,9 +16,13 @@ export interface Db extends Queryable {
   readonly kind: 'pglite' | 'postgres';
 }
 
-function pgliteDb(dataDir?: string): Db {
+let memorySnapshot: Blob | undefined;
+/** Tests only: `createDb()` with no url starts from this dump, because a cold PGlite start takes seconds. */
+export function useMemorySnapshot(dump: Blob | undefined): void { memorySnapshot = dump; }
+
+function pgliteDb(dataDir?: string, snapshot?: Blob): Db {
   if (dataDir) mkdirSync(dirname(dataDir), { recursive: true });
-  const lite = dataDir ? new PGlite(dataDir) : new PGlite();
+  const lite = dataDir ? new PGlite(dataDir) : new PGlite(snapshot ? { loadDataDir: snapshot } : {});
   return {
     kind: 'pglite',
     query: async (sql, params) => ({ rows: (await lite.query(sql, params as any[])).rows as any[] }),
@@ -57,7 +61,8 @@ function postgresDb(url: string): Db {
 
 /** No url or 'memory://' gives in-memory PGlite, 'file:path' persistent PGlite, postgres:// a pg Pool. */
 export function createDb(url?: string): Db {
-  if (!url || url === 'memory://' || url === 'memory:') return pgliteDb();
+  if (!url) return pgliteDb(undefined, memorySnapshot);
+  if (url === 'memory://' || url === 'memory:') return pgliteDb();
   if (url.startsWith('file:')) return pgliteDb(url.slice(5).replace(/^\/\//, ''));
   if (/^postgres(ql)?:\/\//.test(url)) return postgresDb(url);
   throw new Error(`Unsupported database url scheme: ${url.split(':')[0]}`);

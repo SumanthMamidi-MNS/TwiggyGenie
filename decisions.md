@@ -12,3 +12,5 @@
 - **2026-12-21, simulator sleeps when idle:** constant polling would keep Neon awake and use up its free compute hours.
 - **2026-12-21, Hinglish as the bonus:** it needs no new screens and is covered by the same guardrail tests.
 - **2026-12-21, `ARCHITECTURE.md` in capitals:** the brief asks for that name, and one file avoids two versions drifting apart.
+- **2026-12-21, descriptions removed from MCP output:** they only repeat cuisine and city, so removing them closes the injection route for outside assistants too.
+- **2026-12-21, TypeScript 6.0:** the ESLint TypeScript plugin does not support TypeScript 7 yet.

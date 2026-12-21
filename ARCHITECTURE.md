@@ -26,7 +26,7 @@ data/            organisers' dataset, unmodified
 src/
   config.ts      env parsing and tunable constants
   app.ts         builds the Express app; index.ts starts it
-  db/            connection adapter, schema.sql, seed
+  db/            connection adapter, schema, seed
   domain/        pure rules: diet, allergens, ETA, fingerprint, errors
   services/      auth, profile, catalogue, cart, checkout, orders, simulator
   mcp/           tool schemas and handlers (thin wrappers over services)
@@ -67,7 +67,7 @@ MCP, HTTP and Genie all call the same functions, so no path skips a rule.
 
 **Confirmation:** `preview_order` stores a fingerprint of user, items, prices, address and restrictions. `place_order` runs in one transaction: lock the cart and confirmation, check owner, status, expiry and fingerprint, re-check every rule, mark the id used, create the order, empty the cart.
 
-**Untrusted text:** descriptions are returned only under `untrusted_description`. No rule reads them. Genie never receives them at all: the agent layer removes the field from tool results.
+**Untrusted text:** no rule reads restaurant descriptions. MCP tools never return them, so neither Genie nor an outside assistant sees injected text. The HTTP API returns them as `untrusted_description`.
 
 ## MCP tools
 
@@ -114,6 +114,17 @@ Profile shape: `{diet, allergens[], city, address, lat, lng, budget}`.
 Cart shape: `{restaurant: {id,name,cuisine,is_open}|null, items: [{dish_id,name,veg_type,spice_level,allergens,unit_price,quantity,line_total}], total, item_count, eta_minutes, avoid_allergens, warnings: [{code,message}]}`.
 
 Order shape: `{id, status, restaurant: {id,name}, items: [{dish_id,name,unit_price,quantity,line_total}], total, address, eta_minutes, placed_at, cancellable, history: [{status,at}]}`.
+
+Other shapes:
+
+- `GET /api/meta`: `{cities:[{name,lat,lng}], cuisines[], allergens[], diets[]}`
+- Preview: `{confirmation_id, step: 1|2, expires_at, restaurant:{id,name}, items, total, address, eta_minutes, warnings:[{code,message}]}`
+- `GET /api/conversations/latest`: `{conversation_id|null, messages:[{role, content, tools?:[{id,name,args,ok,summary,duration_ms}]}], preview|null}`
+- `POST /api/tokens` `{name}`: `{id,name,token,created_at,expires_at}`. `GET /api/tokens`: `{tokens:[{id,name,created_at,expires_at,last_used_at?}]}`
+- `GET /api/orders`: `{orders:[Order]}`, newest first. Single order and cart routes return the bare object.
+- A cart edit over HTTP also clears the pending preview on the conversation.
+- Every `/api` route returns 401 for a missing or expired session. A wrong password is also 401, with its own message.
+- `/api/chat` failures before streaming use the normal JSON error and status (429 for limits).
 
 `/api/chat` sends `data:` lines of JSON:
 

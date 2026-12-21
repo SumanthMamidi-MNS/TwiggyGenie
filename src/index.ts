@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { ensureDemoUsers } from './services/demo.js';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
@@ -10,7 +11,8 @@ if (config.production && !config.databaseUrl) {
   console.error('DATABASE_URL is not set. Add a Postgres connection string (for example from Neon) and start again.');
   process.exit(1);
 }
-const { app, close } = await createApp({ config: { databaseUrl: config.databaseUrl ?? 'file:.data/pglite' } });
+const { app, ctx, close } = await createApp({ config: { databaseUrl: config.databaseUrl ?? 'file:.data/pglite' } });
+await ensureDemoUsers(ctx);
 const server = app.listen(config.port, () => {
   console.log(`Twiggy Genie listening on http://localhost:${config.port}`);
 });

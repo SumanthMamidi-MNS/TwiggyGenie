@@ -301,6 +301,7 @@ export function mockApi(): Plugin {
         return cartOf(a);
       }
       case 'GET /api/orders': return { orders: a.orders };
+      case 'GET /api/usual': return { usual: null };
       case 'GET /api/tokens': return { tokens: a.tokens };
       case 'POST /api/tokens': {
         const token: TokenInfo = {

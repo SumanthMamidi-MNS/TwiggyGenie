@@ -3,6 +3,7 @@ import { isStepCount, jsonSchema, streamText, tool, type ModelMessage, type Tool
 import type { Ctx } from '../ctx.js';
 import { issueAgentToken, revokeToken } from '../services/auth.js';
 import { viewCart } from '../services/cart.js';
+import { asksForUsual, getUsual } from '../services/usual.js';
 import { replyLanguage } from './language.js';
 import { replies } from './replies.js';
 import { costUsd } from './prices.js';
@@ -193,7 +194,7 @@ export async function runTurn(t: TurnInput): Promise<void> {
     // by code, through the same MCP tool every other client uses. It is instant and works even when the model is busy.
     const language = replyLanguage(history.filter((m) => m.role === 'user').map((m) => m.content));
     const direct = async (name: string, run: (id: string) => Promise<McpOut>): Promise<McpOut> => {
-      const id = `${name}_${turn}`;
+      const id = `${name}_${turn}_${toolCalls}`;
       const began = Date.now();
       toolCalls += 1;
       emit({ type: 'tool_start', id, name, args: {} });
@@ -233,14 +234,36 @@ export async function runTurn(t: TurnInput): Promise<void> {
       finish(!r.ok ? replies.failed(language, problem(r.data)) : r.data.status === 'placed' ? replies.placed(language, r.data.order) : replies.confirmAgain(language, r.data.total));
       return;
     }
+    const previewNow = () => direct('preview_order', async (id) => {
+      const out = await call('preview_order', conv.max_total ? { max_total: conv.max_total } : {});
+      if (out.ok) side(id, { type: 'preview', preview: (await setPending(out.data, 1)).preview });
+      return out;
+    });
     // The "Check order" button in the web app sends exactly this.
     if (/^check my order[.!]?$/i.test(t.message.trim()) && (await viewCart(ctx, userId)).items.length) {
-      const r = await direct('preview_order', async (id) => {
-        const out = await call('preview_order', conv.max_total ? { max_total: conv.max_total } : {});
-        if (out.ok) side(id, { type: 'preview', preview: (await setPending(out.data, 1)).preview });
-        return out;
-      });
+      const r = await previewNow();
       finish(r.ok ? replies.preview(language, r.data) : replies.failed(language, problem(r.data)));
+      return;
+    }
+
+    // "My usual" needs no model either: the dishes come from the user's own stored orders, checked against today's rules.
+    const usual = await getUsual(ctx, userId);
+    if (asksForUsual(t.message)) {
+      if (!usual) { finish(replies.noUsual(language)); return; }
+      if (!usual.items.length) { finish(replies.usualBlocked(language, usual.restaurant.name, usual.blocked)); return; }
+      const has = (await viewCart(ctx, userId)).items;
+      const same = has.every((i) => usual.items.some((u) => u.dish_id === i.dish_id));
+      if (!same) { finish(replies.usualCartBusy(language, usual.restaurant.name)); return; }
+      for (const item of usual.items) {
+        const r = await direct('add_to_cart', async (id) => {
+          const out = await call('add_to_cart', { dish_id: item.dish_id, quantity: item.quantity, mode: 'set', ...(conv.avoid.length ? { avoid_allergens: conv.avoid } : {}) });
+          if (out.ok) side(id, { type: 'cart', cart: out.data });
+          return out;
+        });
+        if (!r.ok) { finish(replies.failed(language, problem(r.data))); return; }
+      }
+      const r = await previewNow();
+      finish(r.ok ? replies.preview(language, r.data) + replies.leftOut(language, usual.blocked) : replies.failed(language, problem(r.data)));
       return;
     }
 
@@ -255,6 +278,9 @@ export async function runTurn(t: TurnInput): Promise<void> {
         : 'Cart is empty.',
       conv.max_total ? `The user stated a price limit of ₹${conv.max_total}; it is applied to previews automatically.` : 'No price limit stated.',
       conv.avoid.length ? `Extra allergens to avoid for this order: ${conv.avoid.join(', ')} (applied automatically).` : '',
+      usual?.items.length
+        ? `The user's usual order: ${usual.items.map((i) => `${i.quantity} x ${i.name} (${i.dish_id})`).join('; ')} from ${usual.restaurant.name} (${usual.restaurant.id}), ordered ${usual.times} times. Use it only when they ask for their usual or the same as before.`
+        : 'No usual order is known. If the user asks for their usual, say so and ask what they would like.',
       'No order can be placed in this turn. If the user wants to order, add to the cart, call preview_order and ask for a clear yes.',
     ].filter(Boolean).join('\n');
 

@@ -48,3 +48,6 @@ Needs: Render and Neon sign-in, and permission to push to a public GitHub repo.
 
 ## Cut line
 Keep in this order: M1 to M6, G1, Hinglish, G3. G2 (order memory) only if all of the above is verified.
+
+## Phase 7: Order memory (G2)
+- [x] "Your usual" from past orders, safe against changed diets and allergies

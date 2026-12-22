@@ -4,10 +4,12 @@ import { Ticket } from '../components/Ticket';
 import { TicketSheet } from '../components/TicketSheet';
 import { stepText, ToolTrace } from '../components/ToolTrace';
 import { Icon, LoadError, Loading } from '../components/ui';
+import { api } from '../lib/api';
 import { allergen, DIETS, duration, list, money, plural } from '../lib/format';
 import { useMediaQuery, useOnline } from '../lib/hooks';
 import { Markdown } from '../lib/markdown';
 import { Link } from '../lib/router';
+import type { Usual } from '../lib/types';
 import { isCurrent, type GenieTurn, type Turn } from '../state/chatReducer';
 import { useSession } from '../state/session';
 import type { Workspace } from '../state/useWorkspace';
@@ -64,6 +66,13 @@ function Reply({ turn, workspace, question, last, onSend, onChange }: {
 
 function Welcome({ onPick, disabled }: { onPick: (text: string) => void; disabled: boolean }) {
   const { user, profile } = useSession().me;
+  const [usual, setUsual] = useState<Usual | null>(null);
+  useEffect(() => {
+    let gone = false;
+    // A shortcut only: if it cannot load, the other suggestions still work.
+    api.usual().then((u) => { if (!gone) setUsual(u); }, () => undefined);
+    return () => { gone = true; };
+  }, []);
   return (
     <div className="welcome">
       <h1>What are you hungry for, {user.name.split(' ')[0]}?</h1>
@@ -73,6 +82,13 @@ function Welcome({ onPick, disabled }: { onPick: (text: string) => void; disable
         {' '}{money(profile.budget)} in mind. <Link to="/profile">Change this</Link>
       </p>
       <ul className="starters" aria-label="Things to try">
+        {usual && usual.items.length > 0 && (
+          <li>
+            <button type="button" disabled={disabled} onClick={() => onPick('my usual')}>
+              Your usual: {list(usual.items.map((i) => `${i.quantity} x ${i.name}`))} from {usual.restaurant.name}, {money(usual.total)}
+            </button>
+          </li>
+        )}
         {STARTERS.map((text) => (
           <li key={text}><button type="button" disabled={disabled} onClick={() => onPick(text)}>{text}</button></li>
         ))}

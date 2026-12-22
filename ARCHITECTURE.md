@@ -123,6 +123,7 @@ Auth is an httpOnly cookie or `Authorization: Bearer`. Errors: `{"error":{"code"
 | `POST /api/tokens`, `GET /api/tokens`, `DELETE /api/tokens/:id` | personal MCP tokens; raw value shown once |
 | `POST /api/eval/token` | organisers' contract |
 | `GET /api/restaurants`, `GET /api/restaurants/:id/menu` | same filters as the tools |
+| `GET /api/usual` | `{usual: {restaurant, items, blocked, total, times} \| null}` |
 | `GET /api/cart`, `POST /api/cart/items`, `DELETE /api/cart` | same arguments as `add_to_cart` |
 | `POST /api/checkout/preview`, `POST /api/checkout/place` | same as the tools |
 | `GET /api/orders`, `GET /api/orders/:id`, `POST /api/orders/:id/cancel` | orders |
@@ -166,6 +167,14 @@ Other shapes:
 2. Run the model with the MCP tools, at most 10 steps.
 3. **Confirmation gate, in code:** the model has no `place_order` tool and never sees a confirmation id. A preview is stored on the conversation as pending. When the next message is a clear yes (English or Hinglish), code calls `place_order` over MCP with the stored id and writes the reply itself, so confirming is instant and works even if the model is down. Any other message, or any cart change, clears the pending preview.
 4. Above ₹2,000 the second id becomes the new pending confirmation, so a second separate "yes" is needed.
+
+## Order memory
+
+"Your usual" is worked out from the user's stored orders each time it is needed, so there is no extra profile to
+keep or leak. It is the restaurant they ordered from most (at least twice, cancelled orders ignored) and the dishes in
+at least half of those orders. Today's diet, allergies and opening status decide what is still offered. Asking for
+"my usual" is handled in code: add, preview, then wait for a yes as always. The MCP tools stay exactly the eight in
+the brief, so this memory belongs to Genie.
 
 ## Order simulator
 

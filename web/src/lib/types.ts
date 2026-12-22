@@ -114,3 +114,12 @@ export type ChatEvent =
   | { type: 'order'; order: Order }
   | { type: 'done'; usage: Usage }
   | { type: 'error'; code: string; message: string };
+
+/** What the user usually orders, or null before there is a habit. `blocked` holds one sentence per dish that no longer fits. */
+export interface Usual {
+  restaurant: { id: string; name: string };
+  items: { dish_id: string; name: string; quantity: number; unit_price: number }[];
+  blocked: string[];
+  total: number;
+  times: number;
+}

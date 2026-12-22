@@ -33,3 +33,5 @@
 - **2026-12-21, public test logins are created by the app:** the contest checklist asks for them, and their profiles are restored at every start.
 - **2026-12-21, code places the order, not the model:** live testing showed a busy free tier could block a simple yes, and removing the tool from the model is also safer.
 - **2026-12-21, evals stop when the daily quota is gone and keep the old results:** a run that could not reach the model had overwritten a good one.
+- **2026-12-22, "your usual" is calculated, not stored:** past orders already hold it, so nothing extra is kept about anyone and a changed allergy applies at once.
+- **2026-12-22, no ninth MCP tool for memory:** the contract names exactly eight tools.

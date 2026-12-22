@@ -1,6 +1,6 @@
 import { createSseParser } from './sse';
 import type {
-  Cart, ChatEvent, Conversation, Me, Meta, NewToken, Order, Profile, TokenInfo,
+  Cart, ChatEvent, Conversation, Me, Meta, NewToken, Order, Profile, TokenInfo, Usual,
 } from './types';
 
 export class ApiError extends Error {
@@ -74,6 +74,8 @@ export const api = {
   orders: () => request<{ orders: Order[] }>('GET', '/api/orders').then((r) => r.orders),
   order: (orderId: string) => request<Order>('GET', `/api/orders/${id(orderId)}`),
   cancelOrder: (orderId: string) => request<Order>('POST', `/api/orders/${id(orderId)}/cancel`),
+
+  usual: () => request<{ usual: Usual | null }>('GET', '/api/usual').then((r) => r.usual),
 
   tokens: () => request<{ tokens: TokenInfo[] }>('GET', '/api/tokens').then((r) => r.tokens),
   createToken: (name: string) => request<NewToken>('POST', '/api/tokens', { name }),

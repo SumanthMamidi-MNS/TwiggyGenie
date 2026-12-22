@@ -28,7 +28,7 @@ describe('database adapter', () => {
     const dish = await db.query<{ allergens: string[]; price: number }>(`SELECT allergens, price FROM dishes WHERE id='D0003'`);
     expect(dish.rows[0]).toEqual({ allergens: ['gluten', 'tree_nut'], price: 343 });
     await db.close();
-  });
+  }, 90_000); // a truly cold database start, which is slow on a busy machine
 
   it('repairs a partial seed', async () => {
     const db = createDb();

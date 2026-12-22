@@ -14,7 +14,7 @@ Diet, allergy and budget rules live in code, so no clever prompt can talk its wa
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node_24-3178C6?logo=typescript&logoColor=white&labelColor=17201B)](#tech)
 [![Google Gemini](https://img.shields.io/badge/Google-Gemini-7C5CFF?logo=googlegemini&logoColor=white&labelColor=17201B)](#how-it-works)
 [![Evals: 55/56 pass](https://img.shields.io/badge/evals-55%2F56_pass-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
-[![Tests: 457 passing](https://img.shields.io/badge/tests-457_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
+[![Tests: 474 passing](https://img.shields.io/badge/tests-474_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
 [![License: MIT](https://img.shields.io/badge/license-MIT-D93A1E?labelColor=17201B)](LICENSE)
 
 </div>
@@ -45,6 +45,7 @@ A better prompt doesn't fix this. The rules have to live where the model can't r
 | **Protects** | Refuses dishes that break the user's diet or allergies when they are added, previewed **and** ordered, even when asked for by id. |
 | **Edits** | "Make it two" and "swap the paneer for something less spicy" change the cart across several messages. |
 | **Confirms** | Shows items, total, address and ETA, then waits for a clear yes in a new message. Above ₹2,000 it asks twice. |
+| **Remembers** | Learns the user's usual from their own past orders. "My usual" brings it back, minus anything today's allergies or diet rule out. |
 | **Tracks** | Streams the order from placed to delivered into the chat, and shows every tool it used along the way. |
 | **Connects** | Gives any MCP client the same eight tools and the same rules, with a personal token. |
 
@@ -203,7 +204,7 @@ Verified with MCP Inspector 1.0.9 and 2.0.0, each placing a full order on a loca
 ## Tests and measured quality
 
 ```bash
-npm test                      # 440 server tests, including attacks through a real MCP client
+npm test                      # 457 server tests, including attacks through a real MCP client
 npm --prefix web test         # 17 web tests
 npm run evals -- --rpm 14     # 56 conversations on real Gemini, about 20 minutes on the free tier
 ```
@@ -248,7 +249,7 @@ Details: [summary](evals/results/summary.md) · [full transcripts](evals/results
 | M5 | Guardrails in code | Live |
 | M6 | Eval script and results | Done: 55 of 56 |
 | G1 | Streaming replies with a readable tool trace | Live |
-| G2 | Preference memory ("your usual") | Not built yet |
+| G2 | Preference memory ("your usual") | Live |
 | G3 | Live order tracking in the chat | Live |
 | Bonus | Hinglish | Live |
 | Bonus | Voice, group orders, time or weather suggestions | Not built |
@@ -279,7 +280,7 @@ code decides all of these.
   first is busy, but a sudden crowd would still have to wait.
 - **Free hosting sleeps.** After 15 idle minutes, the first request takes about a minute.
 - **Simple delivery times.** ETA is prep time plus straight-line distance at 25 km/h, with no traffic.
-- **Next:** remembering a user's usual order.
+- **Next:** voice ordering, and testing with real users.
 
 ## Documentation
 

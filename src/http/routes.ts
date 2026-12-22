@@ -9,6 +9,7 @@ import { placeOrder, previewOrder } from '../services/checkout.js';
 import { cancelOrder, getOrder, listOrders } from '../services/orders.js';
 import { getProfile, updateProfile } from '../services/profile.js';
 import { getMenu, searchRestaurants, type SearchInput } from '../services/search.js';
+import { getUsual } from '../services/usual.js';
 import { clearSessionCookie, csrfGuard, requireUser, setSessionCookie } from './middleware.js';
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -119,6 +120,7 @@ export function registerApi(app: Express, ctx: Ctx, extra?: (api: express.Router
   api.get('/restaurants', async (req, res) => { res.json(await searchRestaurants(ctx, uid(req), searchFromQuery(req.query))); });
   api.get('/restaurants/:id/menu', async (req, res) => { res.json(await getMenu(ctx, uid(req), req.params.id)); });
 
+  api.get('/usual', async (req, res) => { res.json({ usual: await getUsual(ctx, uid(req)) }); });
   api.get('/cart', async (req, res) => { res.json(await viewCart(ctx, uid(req))); });
   api.post('/cart/items', async (req, res) => { res.json(await addToCart(ctx, uid(req), (req.body ?? {}) as never)); });
   api.delete('/cart', async (req, res) => { res.json(await clearCart(ctx, uid(req))); });

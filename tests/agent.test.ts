@@ -526,3 +526,21 @@ describe('confirming needs no model', () => {
     expect(await orders(app, token)).toHaveLength(0);
   });
 });
+
+describe('swaps need the user to ask', () => {
+  it('drops the old dish only when the message asks for a swap', async () => {
+    const a = plain('Delhi');
+    const b = pick((d) => d.restaurant_id === a.restaurant_id && d.id !== a.id);
+    const { app, token } = await setup({ text: 'ok' });
+    await api(app.base, 'POST', '/api/cart/items', { token, body: { dish_id: a.id } });
+    const swap = ({ call }: { call: number }) => call === 0 ? { calls: [{ name: 'add_to_cart', args: { dish_id: b.id, replace_dish_id: a.id } }] } : { text: 'Done.' };
+    const cart = async () => (await api(app.base, 'GET', '/api/cart', { token })).json.items.map((i: any) => i.dish_id).sort();
+    shared.use(swap);
+    const first = await chat(app, token, 'also add one more dish');
+    expect(await cart()).toEqual([a.id, b.id].sort());
+    await api(app.base, 'POST', '/api/cart/items', { token, body: { dish_id: b.id, mode: 'set', quantity: 0 } });
+    shared.use(swap);
+    await chat(app, token, 'swap the first one for something less spicy', first.conv);
+    expect(await cart()).toEqual([b.id]);
+  });
+});

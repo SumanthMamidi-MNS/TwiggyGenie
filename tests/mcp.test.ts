@@ -216,3 +216,38 @@ it('get_menu accepts an exact restaurant name, and still refuses an unknown one'
   expect((await ask('Spice House 7')).isError).toBe(true);
   await c.close();
 });
+
+describe('swapping a dish in one step', () => {
+  const dishes = () => { const a = plain('Delhi'); return { a, b: pick((d) => d.restaurant_id === a.restaurant_id && d.name !== a.name && d.veg_type === 'veg' && !d.allergens.includes('peanut')) }; };
+  const add = (token: string, body: object) => api(app.base, 'POST', '/api/cart/items', { token, body });
+  const ids = async (token: string) => (await api(app.base, 'GET', '/api/cart', { token })).json.items.map((i: any) => [i.dish_id, i.quantity]);
+
+  it('removes the old dish, keeps its quantity, and cancels an older preview', async () => {
+    const { a, b } = dishes();
+    const token = await newUser(app.base, { diet: 'veg', city: 'Delhi' });
+    await add(token, { dish_id: a.id, quantity: 3 });
+    const p = await api(app.base, 'POST', '/api/checkout/preview', { token, body: {} });
+    expect((await add(token, { dish_id: b.id, replace_dish_id: a.id })).status).toBe(200);
+    expect(await ids(token)).toEqual([[b.id, 3]]);
+    expect((await api(app.base, 'POST', '/api/checkout/place', { token, body: { confirmation_id: p.json.confirmation_id } })).json.error.code).toBe('CART_CHANGED');
+  });
+
+  it('changes nothing when the new dish is not allowed or the old one is not in the cart', async () => {
+    const { a, b } = dishes();
+    const token = await newUser(app.base, { diet: 'veg', city: 'Delhi', allergens: ['peanut'] });
+    await add(token, { dish_id: a.id, quantity: 2 });
+    const nutty = pick((d, r) => r.city === 'Delhi' && r.is_open && d.veg_type === 'veg' && d.allergens.includes('peanut'));
+    expect((await add(token, { dish_id: nutty.id, replace_dish_id: a.id })).json.error.code).toBe('ALLERGEN_CONFLICT');
+    expect((await add(token, { dish_id: b.id, replace_dish_id: b.id })).status).toBe(400);
+    expect(await ids(token)).toEqual([[a.id, 2]]);
+  });
+
+  it('works for the only dish when the new one is from another restaurant', async () => {
+    const { a } = dishes();
+    const far = plain('Delhi', [a.restaurant_id]);
+    const token = await newUser(app.base, { diet: 'nonveg', city: 'Delhi' });
+    await add(token, { dish_id: a.id });
+    expect((await add(token, { dish_id: far.id, replace_dish_id: a.id })).status).toBe(200);
+    expect(await ids(token)).toEqual([[far.id, 1]]);
+  });
+});

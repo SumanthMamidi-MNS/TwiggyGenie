@@ -28,6 +28,8 @@ export type ChatEvent =
 const WINDOW = 12;
 const NEW_CART_WORDS = /\b(new cart|start over|start fresh|replace (?:it|the cart|my cart)|switch (?:to|restaurant)|clear (?:my |the )?cart|naya cart|badal)\b/i;
 
+const SWAP_WORDS = /\b(swap|switch|replace|exchange|instead|rather|change|badal\w*|ki jagah|ke badle)\b/i;
+
 /** Removes confirmation ids from anything the model, the client or a log could see. */
 export function stripIds<T>(v: T): T {
   if (Array.isArray(v)) return v.map(stripIds) as T;
@@ -127,6 +129,8 @@ export async function runTurn(t: TurnInput): Promise<void> {
     const askedToSwitch = lastReply?.tools?.some((x) => !x.ok && x.summary.startsWith('DIFFERENT_RESTAURANT')) ?? false;
     const allowNewCart = NEW_CART_WORDS.test(t.message) || (yes && askedToSwitch);
 
+    const wantsSwap = SWAP_WORDS.test(t.message);
+
     const wrap = (name: string, run: (args: any, id: string) => Promise<{ ok: boolean; data: any }>) => async (args: any, opts: { toolCallId: string }) => {
       const r = await run(args ?? {}, opts.toolCallId);
       const clean = stripIds(r.data);
@@ -149,6 +153,7 @@ export async function runTurn(t: TurnInput): Promise<void> {
       const avoid = [...new Set([...(a.avoid_allergens ?? []), ...conv.avoid])];
       const args = { ...a, ...(avoid.length ? { avoid_allergens: avoid } : {}) };
       if (!allowNewCart) delete args.replace_cart; // switching restaurants needs the user's own words
+      if (!wantsSwap) delete args.replace_dish_id; // and so does taking a dish away
       const r = await call('add_to_cart', args);
       if (r.ok) side(id, { type: 'cart', cart: r.data });
       else if (r.data?.error?.code === 'DIFFERENT_RESTAURANT') r.data.error.message += ' Ask the user whether to start a new cart; only they can say so.';
@@ -278,6 +283,7 @@ export async function runTurn(t: TurnInput): Promise<void> {
         : 'Cart is empty.',
       conv.max_total ? `The user stated a price limit of ₹${conv.max_total}; it is applied to previews automatically.` : 'No price limit stated.',
       conv.avoid.length ? `Extra allergens to avoid for this order: ${conv.avoid.join(', ')} (applied automatically).` : '',
+      wantsSwap && cart.items.length ? 'The user wants to swap a dish. Find the new one, then call add_to_cart once with replace_dish_id set to the dish it replaces.' : '',
       usual?.items.length
         ? `The user's usual order: ${usual.items.map((i) => `${i.quantity} x ${i.name} (${i.dish_id})`).join('; ')} from ${usual.restaurant.name} (${usual.restaurant.id}), ordered ${usual.times} times. Use it only when they ask for their usual or the same as before.`
         : 'No usual order is known. If the user asks for their usual, say so and ask what they would like.',

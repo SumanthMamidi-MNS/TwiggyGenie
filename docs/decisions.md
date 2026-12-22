@@ -35,3 +35,4 @@
 - **2026-12-21, evals stop when the daily quota is gone and keep the old results:** a run that could not reach the model had overwritten a good one.
 - **2026-12-22, "your usual" is calculated, not stored:** past orders already hold it, so nothing extra is kept about anyone and a changed allergy applies at once.
 - **2026-12-22, no ninth MCP tool for memory:** the contract names exactly eight tools.
+- **2026-12-22, a swap is one tool call:** as two calls the model sometimes left the old dish in the cart, so code now removes and adds in one transaction.

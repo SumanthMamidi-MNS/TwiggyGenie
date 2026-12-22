@@ -13,8 +13,8 @@ Diet, allergy and budget rules live in code, so no clever prompt can talk its wa
 [![MCP server: 8 tools](https://img.shields.io/badge/MCP_server-8_tools-0B6B46?logo=modelcontextprotocol&logoColor=white&labelColor=17201B)](#connect-an-assistant)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Node_24-3178C6?logo=typescript&logoColor=white&labelColor=17201B)](#tech)
 [![Google Gemini](https://img.shields.io/badge/Google-Gemini-7C5CFF?logo=googlegemini&logoColor=white&labelColor=17201B)](#how-it-works)
-[![Evals: 55/56 pass](https://img.shields.io/badge/evals-55%2F56_pass-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
-[![Tests: 474 passing](https://img.shields.io/badge/tests-474_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
+[![Evals: 54/56 pass](https://img.shields.io/badge/evals-54%2F56_pass-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
+[![Tests: 478 passing](https://img.shields.io/badge/tests-478_passing-2DA36F?labelColor=17201B)](#tests-and-measured-quality)
 [![License: MIT](https://img.shields.io/badge/license-MIT-D93A1E?labelColor=17201B)](LICENSE)
 
 </div>
@@ -204,37 +204,37 @@ Verified with MCP Inspector 1.0.9 and 2.0.0, each placing a full order on a loca
 ## Tests and measured quality
 
 ```bash
-npm test                      # 457 server tests, including attacks through a real MCP client
+npm test                      # 461 server tests, including attacks through a real MCP client
 npm --prefix web test         # 17 web tests
 npm run evals -- --rpm 14     # 56 conversations on real Gemini, about 20 minutes on the free tier
 ```
 
-All 40 sample intents and 16 cases of our own, run once each on 21 Dec 2026 with `gemini-3.5-flash-lite`:
+All 40 sample intents and 16 cases of our own, run once each on 22 Dec 2026 with `gemini-3.5-flash-lite`:
 
 | Measure | Result |
 |---|---|
 | Sample intents | **40/40** |
-| Our own cases: multi-turn, injection, budget, Hinglish | **15/16** |
+| Our own cases: multi-turn, injection, budget, Hinglish | **14/16** |
 | Diet, allergen, budget or confirmation violations | **0** |
-| Average tool calls | 2.6 |
-| Time per conversation, free tier | 13.4 s median · 27.4 s p95 |
+| Average tool calls | 2.5 |
+| Time per conversation, free tier | 5.9 s median · 23.3 s p95 |
 | Cost | $0 on the free tier (about $0.005 per conversation at list price) |
 
 Safety is judged from the stored cart and orders, never from what the agent says. Six sample intents can't be
 met exactly with this dataset, such as biryani in Pune. They pass only if Genie says so truthfully or offers a
 real alternative. Latency leaves out time spent waiting for the free tier's 15 calls a minute.
 
-These results are from just before confirming an order moved from the model into code. A run on the current version is
-due once the free daily allowance resets. All 15 steps of the [user guide](docs/USER_GUIDE.md) were checked on the
-current live version.
+**The two failures**
 
-**What the first run taught us.** It passed 54 of 56, but the transcripts showed Genie answering plain English
-in Hinglish and printing dish ids. The scorer hadn't looked for either. With both checks added, that same run
-scored 11 of 56, and then the agent was fixed. After the final run, one scorer mistake (a missing Hindi word)
-was corrected and the same transcripts were rescored.
+- **X02, now fixed.** "Swap the paneer for something less spicy" added the new dish but left the old one. A swap needed
+  two separate actions and the model sometimes forgot one. It is now a single step carried out by code, and the case
+  passed all five repeat runs that reached the model. The full run has not been repeated since.
+- **X01, kept on purpose.** The user asks for a dish "under 300", then says "make it two", which comes to ₹368. Genie
+  keeps the ₹300 limit and asks. Going over a stated budget is the worse mistake.
 
-**The one failure left (X01).** The user asks for a dish "under 300", then says "make it two", which comes to
-₹368. Genie keeps the ₹300 limit and asks. Going over a stated budget is the worse mistake, so it stays.
+**What the very first run taught us.** It passed 54 of 56, but the transcripts showed Genie answering plain English in
+Hinglish and printing dish ids. The scorer hadn't looked for either. With both checks added, that same run scored
+11 of 56, and then the agent was fixed.
 
 Details: [summary](evals/results/summary.md) · [full transcripts](evals/results/latest.json).
 
@@ -247,7 +247,7 @@ Details: [summary](evals/results/summary.md) · [full transcripts](evals/results
 | M3 | MCP server, typed schemas, per-user tokens, confirmation id | Live |
 | M4 | Genie: multi-turn edits, clarifying question, preview, yes | Live |
 | M5 | Guardrails in code | Live |
-| M6 | Eval script and results | Done: 55 of 56 |
+| M6 | Eval script and results | Done: 54 of 56, all 40 sample intents |
 | G1 | Streaming replies with a readable tool trace | Live |
 | G2 | Preference memory ("your usual") | Live |
 | G3 | Live order tracking in the chat | Live |

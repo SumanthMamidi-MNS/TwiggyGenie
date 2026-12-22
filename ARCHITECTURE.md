@@ -99,7 +99,7 @@ Exactly the eight in the brief. All have input and output schemas.
 |---|---|---|
 | `search_restaurants` | `query?`, `cuisine?`, `veg_only?`, `max_price?`, `min_rating?`, `max_eta_minutes?`, `min_spice?`, `max_spice?`, `avoid_allergens?`, `sort?`, `limit?` | restaurants with matching safe dishes, count of matches hidden by each rule |
 | `get_menu` | `restaurant_id` | all dishes with `allowed` and `blocked_reasons` |
-| `add_to_cart` | `dish_id`, `quantity?` (default 1), `mode?` (`add` or `set`; `set` 0 removes), `replace_cart?`, `avoid_allergens?` | cart |
+| `add_to_cart` | `dish_id`, `quantity?` (default 1), `mode?` (`add` or `set`; `set` 0 removes), `replace_cart?`, `replace_dish_id?` (swap in one step), `avoid_allergens?` | cart |
 | `view_cart` | none | cart |
 | `preview_order` | `max_total?` | `confirmation_id`, expiry, items, total, address, ETA, warnings |
 | `place_order` | `confirmation_id` | `status`: `placed` with order, or `needs_second_confirmation` with a new id |

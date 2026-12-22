@@ -70,7 +70,7 @@ export function buildMcpServer(ctx: Ctx, userId: string): McpServer {
   server.registerTool('add_to_cart', {
     ...common('Add or change a cart item'),
     description:
-      'Step 2. Adds a dish by id, or changes its quantity (mode "set"; quantity 0 removes it). The cart holds one restaurant; another restaurant\'s dish is refused with DIFFERENT_RESTAURANT unless replace_cart is true. ' +
+      'Step 2. Adds a dish by id, or changes its quantity (mode "set"; quantity 0 removes it), or swaps it for a dish in the cart (replace_dish_id). The cart holds one restaurant; another restaurant\'s dish is refused with DIFFERENT_RESTAURANT unless replace_cart is true. ' +
       'Refuses dishes that break the user\'s diet or allergies (DIET_CONFLICT, ALLERGEN_CONFLICT) and closed restaurants (RESTAURANT_CLOSED). Returns the whole cart. This does not order anything.',
     inputSchema: S.addInput, outputSchema: S.cartOutput,
     annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },

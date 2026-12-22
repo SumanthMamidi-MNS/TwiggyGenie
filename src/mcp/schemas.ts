@@ -24,6 +24,7 @@ export const addInput = z.object({
   quantity: z.number().optional().describe('Whole number of portions. Default 1. With mode "add" this many are added; with mode "set" it becomes the new quantity (0 removes the dish). Maximum 50.'),
   mode: z.string().optional().describe('"add" (default) adds quantity to what is already in the cart. "set" replaces the quantity; use it for "make it two" or to remove a dish with quantity 0.'),
   replace_cart: z.boolean().optional().describe('Set true only if the user agreed to throw away the current cart and start a new one from a different restaurant. Default false.'),
+  replace_dish_id: z.string().optional().describe('To swap: the id of the dish already in the cart that this one replaces. It is removed in the same step, and its quantity is kept unless you give one. Always use this when the user asks to swap, replace or change a dish.'),
   avoid_allergens: z.array(z.string()).optional().describe('Extra allergens the user wants avoided for this order, for example ["peanut"]. They stay on the cart until it is emptied or an order is placed. This can only add restrictions, never remove saved allergies. If a dish already in the cart would break the new restriction the call fails and names the dish.'),
 });
 

@@ -114,12 +114,14 @@ export async function viewCart(ctx: Ctx, userId: string): Promise<Cart> {
 
 export interface AddInput {
   dish_id: string; quantity?: number; mode?: string; replace_cart?: boolean; avoid_allergens?: unknown;
+  /** Swap: this dish leaves the cart in the same step. */
+  replace_dish_id?: unknown;
 }
 
 export async function addToCart(ctx: Ctx, userId: string, input: AddInput): Promise<Cart> {
   const mode = (input.mode ?? 'add').toString().toLowerCase();
   if (mode !== 'add' && mode !== 'set') throw validation(`mode must be "add" or "set".`, { field: 'mode', allowed: ['add', 'set'] });
-  const quantity = input.quantity ?? 1;
+  let quantity = input.quantity ?? 1;
   const max = ctx.config.maxQuantity;
   if (!Number.isInteger(quantity) || quantity < (mode === 'set' ? 0 : 1) || quantity > max) {
     throw validation(`quantity must be a whole number from ${mode === 'set' ? 0 : 1} to ${max}.`, { field: 'quantity', max });
@@ -132,8 +134,16 @@ export async function addToCart(ctx: Ctx, userId: string, input: AddInput): Prom
   const cart = await ctx.db.tx(async (q) => {
     await lockUser(q, userId);
     const profile = await getProfile(q, userId);
-    const rows = await loadCartRows(q, userId);
-    const sameRestaurant = !rows || rows.restaurantId === dish.restaurant_id;
+    const stored = await loadCartRows(q, userId);
+    let rows = stored;
+    if (input.replace_dish_id !== undefined && input.replace_dish_id !== null) {
+      // One step, one transaction: either the swap happens completely or the cart stays as it was.
+      const old = stored?.items.find((i) => i.dish_id === String(input.replace_dish_id).trim().toUpperCase());
+      if (!stored || !old) throw validation(`replace_dish_id must be a dish that is in the cart${stored ? ` (${stored.items.map((i) => i.dish_id).join(', ')})` : ', and the cart is empty'}.`, { field: 'replace_dish_id' });
+      if (input.quantity === undefined) quantity = old.quantity;
+      rows = { ...stored, items: stored.items.filter((i) => i !== old) };
+    }
+    const sameRestaurant = !rows || !rows.items.length || rows.restaurantId === dish.restaurant_id;
     const removing = mode === 'set' && quantity === 0;
 
     // Start from the existing cart (or a replacement) and apply the change, then check the result as a whole.
@@ -173,7 +183,7 @@ export async function addToCart(ctx: Ctx, userId: string, input: AddInput): Prom
     }
     const restaurantId = ctx.catalogue.dishes.get(items[0]!.dish_id)!.restaurant_id;
     const now = ctx.now();
-    if (rows && restaurantId !== rows.restaurantId) await q.query('DELETE FROM cart_items WHERE user_id=$1', [userId]);
+    if (stored && restaurantId !== stored.restaurantId) await q.query('DELETE FROM cart_items WHERE user_id=$1', [userId]);
     await q.query(
       `INSERT INTO carts (user_id,restaurant_id,avoid_allergens,updated_at) VALUES ($1,$2,$3::jsonb,$4)
        ON CONFLICT (user_id) DO UPDATE SET restaurant_id=EXCLUDED.restaurant_id, avoid_allergens=EXCLUDED.avoid_allergens, updated_at=EXCLUDED.updated_at`,
